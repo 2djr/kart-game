@@ -83,13 +83,18 @@ function practiceStart(id, code, team) {
   id = String(id); code = prCode_(code);
   if (!/^[a-z0-9]{8,16}$/.test(id) || !code) throw new Error('잘못된 접속입니다.');
   var cache = CacheService.getScriptCache();
-  var grid = players_(JSON.parse(cache.get('ids') || '[]')).players
-    .filter(function (p) { return p.pr === code; }).map(function (p) { return p.id; });
+  var members = players_(JSON.parse(cache.get('ids') || '[]')).players.filter(function (p) { return p.pr === code; });
+  var grid = members.map(function (p) { return p.id; });
   if (grid.indexOf(id) < 0) throw new Error('연습방에 들어가 있지 않습니다.');
   for (var i = grid.length - 1; i > 0; i--) {
     var j = Math.floor(Math.random() * (i + 1)), t = grid[i]; grid[i] = grid[j]; grid[j] = t;
   }
+  // 팀: 학생이 고른 팀을 그대로 쓰고, 고르지 않은 학생은 인원이 적은 팀에 넣습니다.
+  var teams = {}, count = [0, 0];
+  members.forEach(function (p) { if (p.tm >= 0) { teams[p.id] = p.tm; count[p.tm]++; } });
+  grid.forEach(function (g) { if (teams[g] == null) { var t = count[0] <= count[1] ? 0 : 1; teams[g] = t; count[t]++; } });
   var room = getPractice_(code);
+  room.teams = teams;
   room.track = (room.track + 1 + Math.floor(Math.random() * (TRACK_COUNT - 1))) % TRACK_COUNT;
   room.phase = 'race'; room.round = Date.now(); room.startAt = Date.now() + 6000; room.grid = grid; room.team = !!team;
   cache.remove('traps_' + code);
@@ -116,6 +121,7 @@ function poll(id, d) {
     c: Math.round(num_(d.c, 0, 7)), ch: Math.round(num_(d.ch, 0, 4)),   // 고른 카트 색, 캐릭터
     ping: Math.round(num_(d.ping, 0, 60000)),   // 학생 화면이 잰 서버 왕복 시간(ms)
     pr: pr,            // 들어가 있는 연습방 번호
+    tm: d.tm === 0 || d.tm === 1 ? d.tm : -1,   // 연습방에서 직접 고른 팀 (-1은 자동)
     t: Date.now()      // 이 위치가 올라온 시각 (다른 화면이 그 뒤 움직임을 예측하는 데 씀)
   };
   cache.put('p_' + id, JSON.stringify(me), 20);   // 20초 동안 소식이 없으면 나간 것으로 봅니다.

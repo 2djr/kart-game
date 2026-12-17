@@ -133,6 +133,11 @@
     </div>
     <div id="prIn" class="hidden">
       <p id="prInfo"></p>
+      <div style="margin:4px 0">내 팀
+        <button class="prTm" data-t="0" style="font-size:15px;padding:6px 12px;background:#e8452c">빨강</button>
+        <button class="prTm" data-t="1" style="font-size:15px;padding:6px 12px;background:#2f8bff">파랑</button>
+        <button class="prTm" data-t="-1" style="font-size:15px;padding:6px 12px;background:#6b7a90">자동</button>
+      </div>
       <label style="font-size:15px"><input type="checkbox" id="prTeam" checked style="width:auto;margin:0"> 팀전</label>
       <button id="prStart" style="font-size:16px;padding:8px 14px">연습 시작</button>
       <button id="prLeave" style="font-size:16px;padding:8px 14px;background:#6b7a90">방 나가기</button>
@@ -624,7 +629,11 @@ function addLabel(mesh, text, bg) {   // 다른 학생 카트 위에 띄우는 �
 }
 // 카트 모양(색, 캐릭터, 팀)이 바뀌었을 때만 다시 만듭니다. 팀전이면 차체가 팀 색이 됩니다.
 var room = null;
-function teamOf(id) { var i = room && room.team ? room.grid.indexOf(id) : -1; return i < 0 ? -1 : i % 2; }
+function teamOf(id) {
+  if (!room || !room.team) return -1;
+  if (room.teams) return room.teams[id] == null ? -1 : room.teams[id];   // 연습방: 학생이 직접 고른 팀
+  var i = room.grid.indexOf(id); return i < 0 ? -1 : i % 2;                // 선생님 경기: 섞인 출발 순서의 짝/홀
+}
 function applyLook(k, c, ch) {
   var team = teamOf(k.id), key = c + '/' + ch + '/' + team;
   k.team = team; if (k.look === key) return; k.look = key;
@@ -1099,12 +1108,12 @@ function syncTraps(list) {   // 다른 학생이 놓은 젤리를 내 화면에�
 
 // ---------- 대기실 / 동시 출발 (학생) ----------
 var ping = 0, inRound = -1, seenRound = -1, myEp = null, netTimer = 0;
-var myPr = '';   // 들어가 있는 연습방 번호 (없으면 '')
+var myPr = '', myTeam = -1;   // 들어가 있는 연습방 번호 (없으면 ''), 연습방에서 고른 팀 (-1 자동)
 function renderLobby(r) {
   $('lobbyTotal').textContent = '지금 접속 ' + r.total + '명';
   $('prOut').classList.toggle('hidden', !!myPr); $('prIn').classList.toggle('hidden', !myPr);
   if (myPr) $('prInfo').innerHTML = '방 번호 <b style="font-size:22px;color:#e8452c">' + myPr + '</b> · ' + r.players.length + '명<br>' +
-    r.players.map(function (p) { return esc(p.name); }).join(', ') + '<br><small>친구에게 방 번호를 알려 주세요. 선생님이 경기를 시작하면 자동으로 넘어가요.</small>';
+    r.players.map(function (p) { return (p.tm >= 0 ? '<span style="color:' + TEAM[p.tm].css + '">●</span>' : '○') + esc(p.name); }).join(', ') + '<br><small>친구에게 방 번호를 알려 주세요. 선생님이 경기를 시작하면 자동으로 넘어가요.</small>';
 }
 function setPr(code) { myPr = code; $('prErr').textContent = ''; syncGhosts([]); if (!busy) netTick(); }
 $('prNew').addEventListener('click', function () { setPr(String(1000 + Math.floor(Math.random() * 9000))); });
@@ -1113,6 +1122,10 @@ $('prJoin').addEventListener('click', function () {
   if (/^[0-9]{4}$/.test(v)) setPr(v); else $('prErr').textContent = '방 번호는 숫자 4자리예요.';
 });
 $('prLeave').addEventListener('click', function () { setPr(''); });
+[].forEach.call(document.querySelectorAll('.prTm'), function (el) {
+  function paint() { [].forEach.call(document.querySelectorAll('.prTm'), function (o) { o.style.outline = +o.dataset.t === myTeam ? '4px solid #223' : 'none'; }); }
+  el.addEventListener('click', function () { myTeam = +el.dataset.t; paint(); if (!busy) netTick(); }); paint();
+});
 $('prStart').addEventListener('click', function () {
   server.withSuccessHandler(function () { if (!busy) netTick(); }).withFailureHandler(function (e) { $('prErr').textContent = (e && e.message) || '연결 오류'; })
     .practiceStart(myId, myPr, $('prTeam').checked);
@@ -1159,7 +1172,7 @@ function netTick() {
   }).withFailureHandler(function () { busy = false; }).poll(myId, {
     ep: myEp, name: player.name, x: player.x, z: player.z, h: player.h, v: player.speed, lap: player.lap, idx: player.idx,
     fin: player.finished && !soloMode ? player.finishT * 1000 : 0, b: player.boostT > 0, s: player.shieldT > 0, sp: player.spinT > 0,
-    tr: sent.tr, gone: sent.gone, hits: sent.hits, ping: ping, c: myColor, ch: myChar, pr: myPr
+    tr: sent.tr, gone: sent.gone, hits: sent.hits, ping: ping, c: myColor, ch: myChar, pr: myPr, tm: myTeam
   });
 }
 
