@@ -26,6 +26,7 @@ Render는 GitHub 저장소에서 파일을 가져갑니다.
    - Language: **Node**
    - Build Command: `npm install`
    - Start Command: `node server.js`
+   - Region: **Singapore** (한국에서 가장 가까워 핑이 가장 낮습니다. 만든 뒤에는 바꿀 수 없습니다)
    - Instance Type: **Free**
 4. **Environment Variables**에 하나를 추가합니다.
    - Key: `ADMIN_PW`
@@ -40,6 +41,8 @@ Render는 GitHub 저장소에서 파일을 가져갑니다.
 2. Blueprint 이름을 아무거나 적습니다.
 3. `ADMIN_PW` 값을 묻는 칸에 관리자 비밀번호를 넣습니다.
 4. **Deploy Blueprint**를 누릅니다.
+
+Blueprint로 만들면 지역이 자동으로 Singapore로 정해집니다. Blueprint와 Web Service는 만드는 방법만 다르고 같은 서버라서 핑은 같습니다.
 
 ## 3. 사용하기
 
