@@ -38,8 +38,9 @@
   #dashDrift { display: flex; flex-direction: column-reverse; gap: 2px; width: 16px; }
   #dashDrift i { height: 5px; background: rgba(255,255,255,.16); border-radius: 2px; }
   #dashDrift i.on { background: #5ad1ff; } #dashDrift.ready i.on { background: #ffe14d; }
+  #dashNitro { font-size: 20px; line-height: 22px; min-width: 24px; text-align: center; } #dashNitro small { text-align: center; }
   #mute { top: 170px; right: 20px; font-size: 26px; pointer-events: auto; cursor: pointer; }
-  #bL { left: 16px; } #bR { left: 120px; } #bB { right: 120px; font-size: 18px; } #bI { right: 16px; font-size: 18px; }
+  #bL { left: 16px; } #bR { left: 120px; } #bB { right: 120px; font-size: 18px; } #bI { right: 16px; font-size: 18px; } #bN { right: 120px; bottom: 122px; font-size: 18px; }
   .panel { position: fixed; inset: 0; display: flex; align-items: flex-start; justify-content: center;
     background: rgba(20,40,80,.55); overflow: auto; }
   .card { background: #fff; border-radius: 22px; padding: 16px 24px; max-width: 480px; width: 88%; margin: auto;
@@ -87,6 +88,7 @@
     <div><div id="dashSpd">0</div><small>km/h</small></div>
     <div><div id="dashGear">1</div><small style="text-align:center">기어</small></div>
     <div id="dashDrift"></div>
+    <div id="dashNitro"><div id="dashNitroN"></div><small>부스터</small></div>
   </div>
 </div>
 <div id="mute" class="hud">🔊</div>
@@ -94,15 +96,15 @@
 <div id="slot" class="hud"></div>
 
 <div id="bL" class="tbtn">◀</div><div id="bR" class="tbtn">▶</div>
-<div id="bD" class="tbtn">드리프트</div><div id="bB" class="tbtn">브레이크</div><div id="bI" class="tbtn">아이템</div>
+<div id="bD" class="tbtn">드리프트</div><div id="bB" class="tbtn">브레이크</div><div id="bI" class="tbtn">아이템</div><div id="bN" class="tbtn">부스터</div>
 
 <div id="menu" class="panel"><div class="card">
   <h1>⚡ 번개 카트 그랑프리</h1>
   <p>친구들과 함께 달려서 3바퀴를 가장 먼저 도는 사람이 우승!<br>물음표 상자를 먹으면 아이템이 나와요. 주황 발판은 가속! 장애물은 피하세요.</p>
   <p>🚀 로켓 부스터 · 💧 물풍선 · 🍮 끈끈이 젤리 · 🛡️ 방울 보호막</p>
-  <p><b>키보드</b> 방향키(또는 WASD)로 운전, 스페이스로 아이템, Shift로 드리프트<br>
-     <b>터치</b> 화면 버튼으로 방향·아이템·드리프트 (자동으로 달려요)</p>
-  <p><b>드리프트</b>를 누른 채 방향을 틀면 게이지가 차고, 떼면 부스터가 나와요.<br>
+  <p><b>키보드</b> 방향키(또는 WASD)로 운전, 스페이스로 아이템, Shift로 드리프트, X로 부스터<br>
+     <b>터치</b> 화면 버튼으로 방향·아이템·드리프트·부스터 (자동으로 달려요)</p>
+  <p><b>드리프트</b>를 누른 채 방향을 틀면 바닥에 스키드 마크가 남고 게이지가 차요.<br>게이지가 다 차면 ⚡부스터가 하나 생겨요(2개까지). 원할 때 쓰세요!<br>
      <b>스타트 부스터</b>: "출발!" 직전에 ↑(터치는 드리프트)를 딱 맞춰 누르세요.</p>
   <div id="pickColor" class="pick"></div>
   <div id="pickChar" class="pick"></div>
@@ -679,6 +681,26 @@ function locate(k) {
   k.idx = best;
   k.lat = (k.x - P[best].x) * NR[best].x + (k.z - P[best].z) * NR[best].z;
 }
+// 스키드 마크: 드리프트하는 동안 뒷바퀴 자리에 검은 자국을 남김 (오래된 것부터 덮어씀)
+var SKIDS = 500, skidN = 0, skidLast = null, skidM = new THREE.Matrix4(), skidQ = new THREE.Quaternion(), skidUp = new THREE.Vector3(0, 1, 0);
+var skids = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.45, 1.7).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.5, depthWrite: false }), SKIDS);
+skids.frustumCulled = false; skids.count = 0; scene.add(skids);
+function skid(k) {
+  var d = skidLast ? Math.sqrt(Math.pow(k.x - skidLast.x, 2) + Math.pow(k.z - skidLast.z, 2)) : 1.7;
+  if (d < 1.5) return;
+  if (d > 6) d = 1.7;   // 드리프트를 새로 시작한 자리
+  skidLast = { x: k.x, z: k.z };
+  var a = k.h + k.slide, fx = Math.sin(a), fz = Math.cos(a); skidQ.setFromAxisAngle(skidUp, a);
+  [-0.95, 0.95].forEach(function (w) {
+    // 프레임이 낮아 한 번에 멀리 움직였으면 자국을 그만큼 길게 늘여 끊기지 않게 함
+    skidM.makeRotationFromQuaternion(skidQ).scale(skidUp.set(1, 1, Math.max(1, d / 1.6))).setPosition(k.x - fx * (0.3 + d / 2) + fz * w, 0.07, k.z - fz * (0.3 + d / 2) - fx * w);
+    skidUp.set(0, 1, 0);
+    skids.setMatrixAt(skidN % SKIDS, skidM); skidN++;
+  });
+  skids.count = Math.min(SKIDS, skidN); skids.instanceMatrix.needsUpdate = true;
+}
+function useNitro(k) { if (k.nitro > 0 && k.spinT <= 0) { k.nitro--; k.boostT = Math.max(k.boostT, 2); if (k.isPlayer) sfx('boost'); } }
 function cutAt(k) {   // 지금 자리와 방향이 지름길 입구에 들어맞으면 그 지름길
   for (var i = 0; i < cuts.length; i++) {
     var c = cuts[i], rx = k.x - c.ax, rz = k.z - c.az, t = rx * c.dx + rz * c.dz, s = rx * c.dz - rz * c.dx;
@@ -691,8 +713,12 @@ function drive(k, steer, gas, dt) {
   var max = k.max * (k.band || 1) * (k.cut ? 0.85 : Math.abs(k.lat) > HALF + 1 ? 0.45 : 1);
   // 드리프트: 더 날카롭게 돌면서 게이지를 채우고, 떼는 순간 채운 만큼 부스터
   var drifting = k.drift && steer !== 0 && k.speed > 22 && k.spinT <= 0;
-  if (drifting) { k.charge = Math.min(1.6, k.charge + dt * 0.55); max *= 0.93; }
-  else { if (k.charge > 0.5) { k.boostT = Math.max(k.boostT, k.charge); sfx('boost'); } k.charge = 0; }
+  if (drifting) {
+    k.charge = Math.min(1.6, k.charge + dt * 0.55); max *= 0.93;
+    // 드리프트 게이지: 다 차면 부스터가 하나 생김 (2개까지 모아 두고 원할 때 씀)
+    if (k.nitro < 2 && (k.gauge += dt * 0.32) >= 1) { k.gauge = 0; k.nitro++; if (k.isPlayer) sfx('item'); }
+    if (k.isPlayer) skid(k);
+  } else { if (k.charge > 0.5) { k.boostT = Math.max(k.boostT, Math.min(0.7, k.charge)); if (k.isPlayer) sfx('boost'); } k.charge = 0; }
   k.slide += ((drifting ? steer * 0.5 : 0) - k.slide) * Math.min(1, 8 * dt);
   if (k.boostT > 0) { k.boostT -= dt; max = k.max * 1.5; k.speed += 60 * dt; }
   if (k.shieldT > 0) k.shieldT -= dt;
@@ -731,6 +757,7 @@ window.addEventListener('keydown', function (e) {
   if (e.target.tagName === 'INPUT') { if (e.code === 'Enter') $('go').click(); return; }
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = 1; touchMode = false; e.preventDefault(); }
   if (e.code === 'Space') { if (state === 'race' && !e.repeat) useItem(player); e.preventDefault(); }
+  if (e.code === 'KeyX' && state === 'race' && !e.repeat) useNitro(player);
 });
 window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = 0; });
 [['bL', 'L'], ['bR', 'R'], ['bB', 'B'], ['bD', 'S']].forEach(function (b) {
@@ -740,6 +767,7 @@ window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) keys[KEYMAP[
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, set(0)); });
 });
 $('bI').addEventListener('pointerdown', function (e) { e.preventDefault(); touchMode = true; if (state === 'race') useItem(player); });
+$('bN').addEventListener('pointerdown', function (e) { e.preventDefault(); touchMode = true; if (state === 'race') useNitro(player); });
 if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.body.classList.add('touch');
 document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -748,7 +776,7 @@ var state = 'menu', raceT = 0, countT = 0, doneT = 0, G = { auto: false }, gasAt
 function place(k, n) {   // 그리드 n번 자리에 세우기 (한 줄에 3대)
   var i = N - 5 - Math.floor(n / 3) * 4, p = at(i, [-6, 0, 6][n % 3]);
   k.x = p.x; k.z = p.z; k.h = Math.atan2(T[i].x, T[i].z); k.idx = i; k.speed = 0; k.lat = 0; k.cut = null;
-  k.item = null; k.itemDelay = 0; k.boostT = k.spinT = k.shieldT = k.spin = k.charge = k.slide = 0; k.drift = false; k.band = 1;
+  k.item = null; k.itemDelay = 0; k.boostT = k.spinT = k.shieldT = k.spin = k.charge = k.slide = k.gauge = k.nitro = 0; k.drift = false; k.band = 1;
   k.finished = false; k.finishT = 0;
   k.aim = (Math.random() - 0.5) * 6;   // AI가 달리는 좌우 위치 (가장자리 장애물을 피하도록 가운데 쪽)
   locate(k); k.lap = -1;
@@ -759,7 +787,7 @@ function resetRace(slot) {
   var n = slot == null ? Math.floor(Math.random() * (soloMode ? 6 : 9)) : slot;
   place(player, n);
   ais.forEach(function (k, i) { place(k, i < n ? i : i + 1); });   // AI는 내 자리를 뺀 나머지 자리
-  gasAt = wrongT = 0;
+  gasAt = wrongT = 0; skidN = 0; skids.count = 0; skidLast = null;
   raceT = 0; countT = 3.99; state = 'count'; camInit = false; $('result').classList.add('hidden');
 }
 // ---------- 혼자 연습: AI 카트 5대 ----------
@@ -908,8 +936,9 @@ function draw(dt) {
   var prog = Math.max(0, Math.min(1, (player.lap * N + player.idx) / (LAPS * N)));
   [].forEach.call($('dashBar').children, function (el, i) { el.className = i < Math.round(prog * 24) ? 'on' : ''; });
   $('dashBar').className = player.boostT > 0 ? 'boost' : '';
-  [].forEach.call($('dashDrift').children, function (el, i) { el.className = i < Math.round(player.charge / 1.6 * 8) ? 'on' : ''; });
-  $('dashDrift').className = player.charge > 0.5 ? 'ready' : '';
+  [].forEach.call($('dashDrift').children, function (el, i) { el.className = i < Math.round((player.nitro >= 2 ? 1 : player.gauge) * 8) ? 'on' : ''; });
+  $('dashDrift').className = player.nitro >= 2 ? 'ready' : '';
+  $('dashNitroN').textContent = player.nitro ? '⚡'.repeat(player.nitro) : '–';
   if (engine) {
     engine.g.gain.value = muted || (state !== 'race' && state !== 'done') ? 0 : 0.02;
     engine.o.frequency.value = 50 + Math.abs(player.speed) * 2.5;
@@ -1162,7 +1191,7 @@ function renderAdminList() {
 
 // 메뉴 뒤 배경용으로 카트를 출발선에 세워 둠
 loadTrack(0); resetRace(0); state = 'menu'; $('msg').textContent = '';
-window.__game = { G: G, get cuts() { return cuts; }, get karts() { return karts; }, out: function () { return out; }, player: player, get state() { return state; }, useItem: useItem, ITEMS: ITEMS, loadTrack: loadTrack, get trackNo() { return trackNo; }, get room() { return room; } };
+window.__game = { G: G, skids: skids, get cuts() { return cuts; }, get karts() { return karts; }, out: function () { return out; }, player: player, get state() { return state; }, useItem: useItem, ITEMS: ITEMS, loadTrack: loadTrack, get trackNo() { return trackNo; }, get room() { return room; } };
 requestAnimationFrame(frame);
 // 주소 끝에 ?admin=1 을 붙이면 관리자 화면
 if (window.google && google.script && google.script.url) google.script.url.getLocation(function (l) { if (l.parameter.admin) startAdmin(); });
