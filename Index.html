@@ -108,7 +108,7 @@
      <b>스타트 부스터</b>: "출발!" 직전에 ↑(터치는 드리프트)를 딱 맞춰 누르세요.</p>
   <div id="pickColor" class="pick"></div>
   <div id="pickChar" class="pick"></div>
-  <div style="font-size:14px">연습 트랙 <select id="trackSel" style="font:inherit"></select> · 화질 <select id="qSel" style="font:inherit"><option value="1">높음</option><option value="0">낮음 (느린 기기)</option></select></div>
+  <div style="font-size:14px">연습 트랙 <select id="trackSel" style="font:inherit"></select> · 화질 <select id="qSel" style="font:inherit"><option value="1">높음</option><option value="0">낮음 (느린 기기)</option></select> · 조종 <select class="ctrlSel" style="font:inherit"><option value="key">키보드</option><option value="touch">터치 버튼</option></select></div>
   <input id="name" maxlength="12" placeholder="이름을 쓰세요">
   <br><button id="go">입장!</button>
   <br><button id="solo" style="font-size:17px;padding:8px 20px;background:#2a6fd6">혼자 연습 (AI 상대)</button>
@@ -118,6 +118,7 @@
 <div id="lobby" class="panel hidden"><div class="card">
   <h1>⏳ 대기실</h1>
   <p id="lobbyMsg">선생님이 시작하기를 기다리고 있어요.</p>
+  <p style="font-size:16px">조종 방법 <select class="ctrlSel" style="font:inherit;font-size:16px"><option value="key">키보드</option><option value="touch">터치 버튼</option></select></p>
   <button id="practice">기다리는 동안 AI와 연습하기</button>
 </div></div>
 
@@ -768,7 +769,14 @@ window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) keys[KEYMAP[
 });
 $('bI').addEventListener('pointerdown', function (e) { e.preventDefault(); touchMode = true; if (state === 'race') useItem(player); });
 $('bN').addEventListener('pointerdown', function (e) { e.preventDefault(); touchMode = true; if (state === 'race') useNitro(player); });
-if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.body.classList.add('touch');
+// 조종 방법: 처음에는 기기에 맞춰 고르고, 첫 화면이나 대기실에서 학생이 직접 바꿀 수 있음 (다음에도 기억)
+function setCtrl(v) {
+  document.body.classList.toggle('touch', v === 'touch'); touchMode = v === 'touch';   // 터치는 자동으로 달림
+  LS.setItem('kartCtrl', v);
+  [].forEach.call(document.querySelectorAll('.ctrlSel'), function (el) { el.value = v; });
+}
+[].forEach.call(document.querySelectorAll('.ctrlSel'), function (el) { el.addEventListener('change', function () { setCtrl(el.value); el.blur(); }); });
+setCtrl(LS.getItem('kartCtrl') || (navigator.maxTouchPoints > 0 || 'ontouchstart' in window ? 'touch' : 'key'));
 document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
 // ---------- 경기 진행 ----------
