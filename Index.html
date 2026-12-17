@@ -39,6 +39,8 @@
   #dashDrift i { height: 5px; background: rgba(255,255,255,.16); border-radius: 2px; }
   #dashDrift i.on { background: #5ad1ff; } #dashDrift.ready i.on { background: #ffe14d; }
   #dashNitro { font-size: 20px; line-height: 22px; min-width: 24px; text-align: center; } #dashNitro small { text-align: center; }
+  #quit { top: 138px; left: 14px; font: inherit; font-size: 15px; font-weight: 800; padding: 7px 12px; border: 2px solid #fff; border-radius: 10px;
+    background: rgba(0,0,0,.45); color: #fff; pointer-events: auto; cursor: pointer; }
   #mute { top: 170px; right: 20px; font-size: 26px; pointer-events: auto; cursor: pointer; }
   #bL { left: 16px; } #bR { left: 120px; } #bB { right: 120px; font-size: 18px; } #bI { right: 16px; font-size: 18px; } #bN { right: 120px; bottom: 122px; font-size: 18px; }
   .panel { position: fixed; inset: 0; display: flex; align-items: flex-start; justify-content: center;
@@ -65,7 +67,7 @@
   #admin table { width: 100%; border-collapse: collapse; margin-top: 6px; }
   #admin td { padding: 5px 4px; border-bottom: 1px solid #dde3ea; cursor: pointer; }
   #admin tr.sel td { background: #ffe14d; font-weight: 800; }
-  .admin #info, .admin #slot, .admin #slotName, .admin #dash, .admin #mute, .admin #warn, .admin .tbtn { display: none !important; }
+  .admin #info, .admin #slot, .admin #slotName, .admin #dash, .admin #mute, .admin #quit, .admin #warn, .admin .tbtn { display: none !important; }
   .pick { display: flex; justify-content: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
   .pick div { width: 34px; height: 34px; border-radius: 9px; border: 3px solid #cfd6df; cursor: pointer; font-size: 22px; line-height: 34px; }
   .pick div.on { border-color: #223; transform: scale(1.15); }
@@ -92,6 +94,7 @@
   </div>
 </div>
 <div id="mute" class="hud">🔊</div>
+<button id="quit" class="hud hidden"></button>
 <div id="slotName" class="hud"></div>
 <div id="slot" class="hud"></div>
 
@@ -119,7 +122,23 @@
   <h1>⏳ 대기실</h1>
   <p id="lobbyMsg">선생님이 시작하기를 기다리고 있어요.</p>
   <p style="font-size:16px">조종 방법 <select class="ctrlSel" style="font:inherit;font-size:16px"><option value="key">키보드</option><option value="touch">터치 버튼</option></select></p>
+  <p id="lobbyTotal" style="font-weight:800"></p>
   <button id="practice">기다리는 동안 AI와 연습하기</button>
+  <div style="margin-top:12px;border-top:2px solid #e3e8ee;padding-top:8px">
+    <b>👫 친구와 팀 연습</b>
+    <div id="prOut">
+      <button id="prNew" style="font-size:16px;padding:8px 14px;background:#2a6fd6">연습방 만들기</button>
+      <input id="prCode" maxlength="4" inputmode="numeric" placeholder="방 번호" style="width:96px;font-size:16px;margin:6px 2px">
+      <button id="prJoin" style="font-size:16px;padding:8px 14px;background:#2a6fd6">들어가기</button>
+    </div>
+    <div id="prIn" class="hidden">
+      <p id="prInfo"></p>
+      <label style="font-size:15px"><input type="checkbox" id="prTeam" checked style="width:auto;margin:0"> 팀전</label>
+      <button id="prStart" style="font-size:16px;padding:8px 14px">연습 시작</button>
+      <button id="prLeave" style="font-size:16px;padding:8px 14px;background:#6b7a90">방 나가기</button>
+    </div>
+    <p id="prErr" style="color:#e8452c"></p>
+  </div>
 </div></div>
 
 <div id="admin" class="hidden">
@@ -755,7 +774,7 @@ function progress(k) { return k.lap * N + k.idx; }
 var keys = {}, touch = { L: 0, R: 0, B: 0, S: 0 }, touchMode = false;
 var KEYMAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D', ShiftLeft: 'S', ShiftRight: 'S' };
 window.addEventListener('keydown', function (e) {
-  if (e.target.tagName === 'INPUT') { if (e.code === 'Enter') $('go').click(); return; }
+  if (e.target.tagName === 'INPUT') { if (e.code === 'Enter') $(e.target.id === 'prCode' ? 'prJoin' : e.target.id === 'name' ? 'go' : 'pwOk').click(); return; }
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = 1; touchMode = false; e.preventDefault(); }
   if (e.code === 'Space') { if (state === 'race' && !e.repeat) useItem(player); e.preventDefault(); }
   if (e.code === 'KeyX' && state === 'race' && !e.repeat) useNitro(player);
@@ -954,6 +973,9 @@ function draw(dt) {
   $('time').textContent = fmt((player.finished ? player.finishT : raceT) * 1000);
   $('slot').textContent = player.item ? player.item.icon : '';
   $('slotName').textContent = player.item ? player.item.name : '';
+  // 혼자 연습 중에만 보이는 그만두기 버튼 (접속 중이면 대기실로, 아니면 첫 화면으로)
+  $('quit').classList.toggle('hidden', !soloMode || state === 'menu' || state === 'lobby');
+  $('quit').textContent = netTimer ? '⏹ 연습 그만 (대기실로)' : '⏹ 연습 그만';
   }
 
   var ts = room && room.team && room.phase === 'race' ? teamScores() : null;
@@ -1025,7 +1047,7 @@ var out = { tr: [], gone: [], hits: [] }, trapSeq = 0, goneIds = {};   // 서버
 function syncGhosts(players) {
   var seen = {}; lastPlayers = players;
   players.forEach(function (p) {
-    if (p.id === myId) return;
+    if (p.id === myId || (p.pr || '') !== myPr) return;   // 다른 연습방에 있는 학생은 다른 트랙을 달리므로 그리지 않음
     var k = remotes[p.id];
     if (!k) k = remotes[p.id] = { id: p.id, name: p.name, remote: true, x: p.x, z: p.z, h: p.h, spin: 0 };
     applyLook(k, p.c, p.ch); k.mesh.visible = !soloMode;
@@ -1039,16 +1061,27 @@ function syncGhosts(players) {
   karts = karts.concat(soloMode ? ais : Object.keys(remotes).map(function (id) { return remotes[id]; }));
 }
 function ghostFrame(dt) {
-  // 위치는 1~2초마다 오므로, 마지막 속도로 트랙을 따라 조금 앞을 예측해서 부드럽게 움직입니다.
+  // 위치는 1~2초마다 오므로, 그 위치가 서버에 올라온 뒤 흐른 시간만큼 트랙을 따라 앞을 예측해서 부드럽게 움직입니다.
+  // (같은 위치를 다시 받아도 예측이 처음으로 돌아가지 않도록 서버가 찍은 시각 p.t를 씁니다.)
+  function hd(i) { i = ((i % N) + N) % N; return Math.atan2(T[i].x, T[i].z); }
   karts.forEach(function (k) {
     if (!k.remote) return;
-    var p = k.t, ahead = Math.min(2, (performance.now() - k.at) / 1000 + 0.5) * p.v, a = 1 - Math.exp(-4 * dt);
-    var i = Math.round(p.idx) % N, j = (i + Math.round(ahead / SEG) + N) % N;
-    var lat = (p.x - P[i].x) * NR[i].x + (p.z - P[i].z) * NR[i].z, q = at(j, lat);
-    if (Math.abs(p.x - P[i].x) + Math.abs(p.z - P[i].z) > WALL * 1.6) { q.set(p.x + Math.sin(p.h) * ahead, 0, p.z + Math.cos(p.h) * ahead); j = i; }   // 지름길 안에서는 도로가 아니라 보던 방향으로 예측
-    if (Math.abs(q.x - k.x) + Math.abs(q.z - k.z) > 60) a = 1;   // 너무 멀어졌으면 한 번에 옮김
-    k.x += (q.x - k.x) * a; k.z += (q.z - k.z) * a;
-    var dh = p.h + Math.atan2(T[j].x, T[j].z) - Math.atan2(T[i].x, T[i].z) - k.h; k.h += Math.atan2(Math.sin(dh), Math.cos(dh)) * a;
+    var p = k.t, age = p.t ? (Date.now() + clockOff - p.t) / 1000 : (performance.now() - k.at) / 1000 + 0.5;
+    var ahead = Math.max(0, Math.min(3, age)) * (p.sp ? 0 : p.v), a = 1 - Math.exp(-4 * dt), i = Math.round(p.idx) % N, dh;
+    if (Math.abs(p.x - P[i].x) + Math.abs(p.z - P[i].z) > WALL * 1.6) {   // 지름길 안: 도로가 아니라 보던 방향으로 예측
+      var qx = p.x + Math.sin(p.h) * ahead, qz = p.z + Math.cos(p.h) * ahead;
+      if (Math.abs(qx - k.x) + Math.abs(qz - k.z) > 60) a = 1;
+      k.x += (qx - k.x) * a; k.z += (qz - k.z) * a; k.gs = null; dh = p.h - k.h;
+    } else {
+      var lat = (p.x - P[i].x) * NR[i].x + (p.z - P[i].z) * NR[i].z, want = p.lap * N + p.idx + ahead / SEG;
+      if (k.gs == null || Math.abs(want - k.gs) > 40) { k.gs = want; k.gl = lat; }   // 처음이거나 너무 멀면 한 번에 옮김
+      else if (want > k.gs || k.gs - want > 14 || Math.abs(p.v) < 8) k.gs += (want - k.gs) * a;
+      // 그 밖에는(예측이 조금 앞섰을 때) 뒤로 끌어오지 않고 그 자리에서 실제 위치가 따라오기를 기다림
+      k.gl += (lat - k.gl) * a;
+      var f = Math.floor(k.gs), q = at(f, k.gl).lerp(at(f + 1, k.gl), k.gs - f);
+      k.x = q.x; k.z = q.z; dh = p.h + hd(f) - hd(i) - k.h;
+    }
+    k.h += Math.atan2(Math.sin(dh), Math.cos(dh)) * a;
     k.spin = p.sp ? k.spin + dt * 14 : 0;
   });
 }
@@ -1066,6 +1099,24 @@ function syncTraps(list) {   // 다른 학생이 놓은 젤리를 내 화면에�
 
 // ---------- 대기실 / 동시 출발 (학생) ----------
 var ping = 0, inRound = -1, seenRound = -1, myEp = null, netTimer = 0;
+var myPr = '';   // 들어가 있는 연습방 번호 (없으면 '')
+function renderLobby(r) {
+  $('lobbyTotal').textContent = '지금 접속 ' + r.total + '명';
+  $('prOut').classList.toggle('hidden', !!myPr); $('prIn').classList.toggle('hidden', !myPr);
+  if (myPr) $('prInfo').innerHTML = '방 번호 <b style="font-size:22px;color:#e8452c">' + myPr + '</b> · ' + r.players.length + '명<br>' +
+    r.players.map(function (p) { return esc(p.name); }).join(', ') + '<br><small>친구에게 방 번호를 알려 주세요. 선생님이 경기를 시작하면 자동으로 넘어가요.</small>';
+}
+function setPr(code) { myPr = code; $('prErr').textContent = ''; syncGhosts([]); if (!busy) netTick(); }
+$('prNew').addEventListener('click', function () { setPr(String(1000 + Math.floor(Math.random() * 9000))); });
+$('prJoin').addEventListener('click', function () {
+  var v = $('prCode').value.trim(); $('prCode').blur();
+  if (/^[0-9]{4}$/.test(v)) setPr(v); else $('prErr').textContent = '방 번호는 숫자 4자리예요.';
+});
+$('prLeave').addEventListener('click', function () { setPr(''); });
+$('prStart').addEventListener('click', function () {
+  server.withSuccessHandler(function () { if (!busy) netTick(); }).withFailureHandler(function (e) { $('prErr').textContent = (e && e.message) || '연결 오류'; })
+    .practiceStart(myId, myPr, $('prTeam').checked);
+});
 function showLobby() {
   endSolo(); resetRace(); state = 'lobby'; $('msg').textContent = '';
   $('lobbyMsg').textContent = '선생님이 시작하기를 기다리고 있어요.';
@@ -1096,7 +1147,11 @@ function netTick() {
       $('lobby').classList.add('hidden'); $('menu').classList.remove('hidden'); return;
     }
     var rtt = Date.now() - t0; ping = ping ? ping * 0.7 + rtt * 0.3 : rtt;   // 최근 값 위주 평균
-    $('ping').textContent = '핑 ' + Math.round(ping) + 'ms';
+    if (r.total == null) r.total = r.players.length;   // 서버 코드가 예전 것일 때
+    $('ping').textContent = '핑 ' + Math.round(ping) + 'ms · 접속 ' + r.total + '명';
+    // 연습방에 있는 동안 선생님이 진짜 경기를 시작하면 연습을 그만두고 그쪽으로 넘어감
+    if (r.main && r.main.phase === 'race' && r.main.startAt - r.now > -2000) { myPr = ''; syncGhosts([]); netTick(); return; }
+    renderLobby(r);
     myEp = r.room.ep; clockOff = r.now - (t0 + Date.now()) / 2;
     room = r.room; syncGhosts(r.players); if (!soloMode) { syncTraps(r.traps); if (r.hit) hit(player); }
     onRoom(r.room);
@@ -1104,7 +1159,7 @@ function netTick() {
   }).withFailureHandler(function () { busy = false; }).poll(myId, {
     ep: myEp, name: player.name, x: player.x, z: player.z, h: player.h, v: player.speed, lap: player.lap, idx: player.idx,
     fin: player.finished && !soloMode ? player.finishT * 1000 : 0, b: player.boostT > 0, s: player.shieldT > 0, sp: player.spinT > 0,
-    tr: sent.tr, gone: sent.gone, hits: sent.hits, ping: ping, c: myColor, ch: myChar
+    tr: sent.tr, gone: sent.gone, hits: sent.hits, ping: ping, c: myColor, ch: myChar, pr: myPr
   });
 }
 
@@ -1130,10 +1185,12 @@ $('go').addEventListener('click', function () {
   if (server) { showLobby(); netTick(); netTimer = setInterval(netTick, 1500); } else soloFromMenu();
 });
 
-$('again').addEventListener('click', function () {   // 결과 화면의 '돌아가기'
+function leaveRace() {   // 결과 화면의 '돌아가기', 연습 중의 '대기실로' 버튼
   if (netTimer) showLobby();
   else { endSolo(); resetRace(0); state = 'menu'; $('msg').textContent = ''; $('menu').classList.remove('hidden'); }
-});
+}
+$('again').addEventListener('click', leaveRace);
+$('quit').addEventListener('click', function () { $('quit').blur(); leaveRace(); });
 function soloFromMenu() {
   audioOn(); player.name = $('name').value.trim().slice(0, 12) || '나';
   LS.setItem('kartName', player.name); $('menu').classList.add('hidden'); $('name').blur();
@@ -1186,7 +1243,8 @@ function onAdminState(r) {
 }
 function renderAdminList() {
   var racing = room.phase === 'race', left = Math.ceil((room.startAt - (Date.now() + clockOff)) / 1000);
-  $('aState').innerHTML = '<b>' + (racing ? (left > 0 ? '출발 ' + left + '초 전' : '경기 중') : '대기실') + '</b> · 접속 ' + karts.length + '명';
+  $('aState').innerHTML = '<b>' + (racing ? (left > 0 ? '출발 ' + left + '초 전' : '경기 중') : '대기실') + '</b> · 접속 ' + lastPlayers.length + '명' +
+    (lastPlayers.length > karts.length ? ' (연습방 ' + (lastPlayers.length - karts.length) + '명)' : '');
   $('aStart').textContent = racing ? '새 경기 시작' : '경기 시작';
   $('aList').innerHTML = standings().map(function (k, i) {
     var info = k.finished ? fmt(k.t.fin) : racing ? Math.min(LAPS, Math.max(1, k.lap + 1)) + '바퀴' : '대기';

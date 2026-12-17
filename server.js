@@ -36,7 +36,7 @@ if (process.env.ADMIN_PW) ctx.ADMIN_PW = process.env.ADMIN_PW;   // Render 환�
 else console.warn('ADMIN_PW 환경 변수가 없어 Code.gs의 기본 비밀번호를 씁니다. 꼭 설정하세요.');
 
 // 브라우저에서 부를 수 있는 함수 (앱스 스크립트처럼 _로 끝나는 함수와 doGet은 숨김)
-const API = ['submitScore', 'getScores', 'poll', 'adminState', 'adminStart', 'adminLobby', 'adminSet', 'adminClear'];
+const API = ['submitScore', 'getScores', 'poll', 'adminState', 'adminStart', 'adminLobby', 'adminSet', 'adminClear', 'practiceStart'];
 
 // --- Index.html에 google.script.run 흉내를 끼워 넣어 그대로 사용 ---
 const SHIM = `<script>

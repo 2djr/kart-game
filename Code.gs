@@ -70,6 +70,33 @@ function setRoom_(room) {
   return room;
 }
 
+// ---------- 연습방: 학생 몇 명이 방 번호(숫자 4자리)로 모여 선생님 없이 연습 경기를 합니다 ----------
+function prCode_(v) { v = String(v || ''); return /^[0-9]{4}$/.test(v) ? v : ''; }
+
+function getPractice_(code) {
+  var c = CacheService.getScriptCache().get('room_' + code);
+  return c ? JSON.parse(c) : { phase: 'lobby', round: 0, startAt: 0, grid: [], track: 0, team: false, pr: code };
+}
+
+// 연습방 학생 아무나 부를 수 있습니다: 그 방에 있는 학생들만 랜덤 트랙에서 동시에 출발합니다.
+function practiceStart(id, code, team) {
+  id = String(id); code = prCode_(code);
+  if (!/^[a-z0-9]{8,16}$/.test(id) || !code) throw new Error('잘못된 접속입니다.');
+  var cache = CacheService.getScriptCache();
+  var grid = players_(JSON.parse(cache.get('ids') || '[]')).players
+    .filter(function (p) { return p.pr === code; }).map(function (p) { return p.id; });
+  if (grid.indexOf(id) < 0) throw new Error('연습방에 들어가 있지 않습니다.');
+  for (var i = grid.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1)), t = grid[i]; grid[i] = grid[j]; grid[j] = t;
+  }
+  var room = getPractice_(code);
+  room.track = (room.track + 1 + Math.floor(Math.random() * (TRACK_COUNT - 1))) % TRACK_COUNT;
+  room.phase = 'race'; room.round = Date.now(); room.startAt = Date.now() + 6000; room.grid = grid; room.team = !!team;
+  cache.remove('traps_' + code);
+  cache.put('room_' + code, JSON.stringify(room), 7200);
+  return room;
+}
+
 function num_(v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; }
 
 // 학생 화면이 1.5초마다 부릅니다: 내 위치를 올리고, 방 상태와 다른 학생들 위치를 받아 갑니다.
@@ -78,6 +105,7 @@ function poll(id, d) {
   if (!/^[a-z0-9]{8,16}$/.test(id)) throw new Error('잘못된 접속입니다.');
   d = d || {};
   var cache = CacheService.getScriptCache(), room = getRoom_();
+  var pr = prCode_(d.pr), trapKey = pr ? 'traps_' + pr : 'traps';   // 연습방은 젤리도 따로 둡니다
   if (d.ep != null && d.ep !== room.ep) return { kicked: true };   // 접속 초기화 이전에 들어온 학생
   var me = {
     id: id,
@@ -86,11 +114,13 @@ function poll(id, d) {
     lap: num_(d.lap, -1, 9), idx: num_(d.idx, 0, 600), fin: num_(d.fin, 0, 3600000),
     b: d.b ? 1 : 0, s: d.s ? 1 : 0, sp: d.sp ? 1 : 0,
     c: Math.round(num_(d.c, 0, 7)), ch: Math.round(num_(d.ch, 0, 4)),   // 고른 카트 색, 캐릭터
-    ping: Math.round(num_(d.ping, 0, 60000))   // 학생 화면이 잰 서버 왕복 시간(ms)
+    ping: Math.round(num_(d.ping, 0, 60000)),   // 학생 화면이 잰 서버 왕복 시간(ms)
+    pr: pr,            // 들어가 있는 연습방 번호
+    t: Date.now()      // 이 위치가 올라온 시각 (다른 화면이 그 뒤 움직임을 예측하는 데 씀)
   };
   cache.put('p_' + id, JSON.stringify(me), 20);   // 20초 동안 소식이 없으면 나간 것으로 봅니다.
-  var got = cache.getAll(['ids', 'traps', 'hit_' + id]);
-  var ids = JSON.parse(got.ids || '[]'), traps = JSON.parse(got.traps || '[]');
+  var got = cache.getAll(['ids', trapKey, 'hit_' + id]);
+  var ids = JSON.parse(got.ids || '[]'), traps = JSON.parse(got[trapKey] || '[]');
   if (ids.indexOf(id) < 0 && ids.length < 200) {
     // shortcut: 잠금 없이 명단을 고칩니다. 동시에 들어와 빠져도 다음 poll에서 다시 등록됩니다.
     ids.push(id); cache.put('ids', JSON.stringify(ids), 21600);
@@ -109,9 +139,14 @@ function poll(id, d) {
       if (/^[a-z0-9_]{1,30}$/.test(String(t.id)) && traps.length < 60)
         traps.push({ id: String(t.id), x: num_(t.x, -1000, 1000), z: num_(t.z, -1000, 1000), e: now + 40000 });
     });
-    cache.put('traps', JSON.stringify(traps), 600);
+    cache.put(trapKey, JSON.stringify(traps), 600);
   }
-  return { now: Date.now(), room: room, players: players_(ids).players, traps: traps, hit: !!got['hit_' + id] };
+  var all = players_(ids).players, res = { now: Date.now(), room: room, players: all, total: all.length, traps: traps, hit: !!got['hit_' + id] };
+  if (pr) {   // 연습방: 그 방 학생들과 그 방의 경기 상태만 돌려주고, 선생님 방 상태는 main으로 함께 알려 줍니다
+    res.main = room; res.room = getPractice_(pr); res.room.ep = room.ep;
+    res.players = all.filter(function (p) { return p.pr === pr; });
+  }
+  return res;
 }
 
 // 명단에서 아직 접속 중인 학생들의 최신 위치를 모읍니다.
