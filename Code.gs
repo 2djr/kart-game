@@ -4,6 +4,9 @@
 // ★ 관리자 페이지 비밀번호입니다. 꼭 다른 값으로 바꿔 주세요.
 var ADMIN_PW = '1234';
 
+// 트랙 수입니다. Index.html의 트랙 목록(TRACKS) 개수와 같아야 합니다.
+var TRACK_COUNT = 6;
+
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('번개 카트 그랑프리')
@@ -54,7 +57,7 @@ function getRoom_() {
   var cache = CacheService.getScriptCache(), c = cache.get('room');
   var p = c || PropertiesService.getScriptProperties().getProperty('ROOM');
   var room = p ? JSON.parse(p) : { phase: 'lobby', round: 0, startAt: 0 };
-  room.ep = room.ep || 0; room.grid = room.grid || []; room.track = room.track || 0; room.team = !!room.team;   // 예전 버전에서 저장된 값 보정
+  room.ep = room.ep || 0; room.grid = room.grid || []; room.track = room.track || 0; room.team = !!room.team; room.rand = room.rand !== false;   // 예전 버전에서 저장된 값 보정 (랜덤 트랙이 기본)
   if (c) return room;
   cache.put('room', JSON.stringify(room), 21600);
   return room;
@@ -138,6 +141,8 @@ function adminStart(pw) {
     var j = Math.floor(Math.random() * (i + 1)), t = grid[i]; grid[i] = grid[j]; grid[j] = t;
   }
   cache.remove('traps');
+  // 랜덤 트랙: 직전 경기와 다른 트랙을 고릅니다.
+  if (room.rand) room.track = (room.track + 1 + Math.floor(Math.random() * (TRACK_COUNT - 1))) % TRACK_COUNT;
   // 모든 학생 화면이 신호를 받을 시간을 주려고 6초 뒤에 출발시킵니다.
   room.phase = 'race'; room.round++; room.startAt = Date.now() + 6000; room.grid = grid;   // 팀전이면 이 순서의 짝/홀로 팀을 나눕니다
   return setRoom_(room);
@@ -151,11 +156,13 @@ function adminLobby(pw) {
   return setRoom_(room);
 }
 
-// 트랙과 팀전 여부를 바꿉니다.
+// 트랙과 팀전 여부를 바꿉니다. 트랙 번호 -1은 '경기마다 랜덤'입니다.
 function adminSet(pw, track, team) {
   checkPw_(pw);
   var room = getRoom_();
-  room.track = Math.round(num_(track, 0, 2)); room.team = !!team;
+  track = Math.round(num_(track, -1, TRACK_COUNT - 1));
+  room.rand = track < 0; if (!room.rand) room.track = track;
+  room.team = !!team;
   return setRoom_(room);
 }
 

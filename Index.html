@@ -210,15 +210,22 @@ function resize() {
 }
 window.addEventListener('resize', resize); resize();
 
-// ---------- 트랙 (3종, 관리자가 고름) ----------
+// ---------- 트랙 (6종, 관리자가 고르거나 경기마다 랜덤) ----------
 var TRACKS = [
-  { name: '초원 서킷', skyTop: 0x2f7fe0, hill: 0x4f9e5a, round: true, sky: 0xa6dcff, ground: 0x6cc24a, road: 0x4a4f5a, leaf: 0x2f9e44, trunk: 0x8a5a2b, scale: 1, obs: 0xe0b84a,
+  { name: '초원 서킷', theme: 0, skyTop: 0x2f7fe0, hill: 0x4f9e5a, round: true, sky: 0xa6dcff, ground: 0x6cc24a, road: 0x4a4f5a, leaf: 0x2f9e44, trunk: 0x8a5a2b, scale: 1, obs: 0xe0b84a,
     pts: [[0,-260],[150,-260],[260,-200],[270,-100],[190,-50],[90,-80],[20,-30],[60,50],[170,60],[270,120],[260,230],[150,270],[60,220],[-20,150],[-90,210],[-190,250],[-270,180],[-250,70],[-160,30],[-150,-60],[-240,-110],[-250,-210],[-150,-260]] },
-  { name: '모래 협곡', skyTop: 0x4f9fe8, hill: 0xb8683a, sky: 0xffd9a0, ground: 0xe2b96b, road: 0x6e5d50, leaf: 0xc8763a, trunk: 0xc8763a, rock: true, scale: 0.95, obs: 0x9a5a34,
+  { name: '모래 협곡', theme: 1, skyTop: 0x4f9fe8, hill: 0xb8683a, sky: 0xffd9a0, ground: 0xe2b96b, road: 0x6e5d50, leaf: 0xc8763a, trunk: 0xc8763a, rock: true, scale: 0.95, obs: 0x9a5a34,
     pts: [[-280,-240],[280,-240],[330,-170],[280,-100],[170,-110],[110,-50],[170,20],[290,30],[330,110],[270,190],[150,180],[90,110],[10,100],[-40,170],[20,250],[-60,300],[-170,260],[-180,150],[-110,60],[-150,-30],[-260,-20],[-330,-90],[-330,-190]] },
-  { name: '눈꽃 마을', skyTop: 0x5f97dc, hill: 0xdfe9f7, sky: 0xd6ecff, ground: 0xf2f7ff, road: 0x55606e, leaf: 0x3d8f7a, trunk: 0x7a5a3c, scale: 0.9, obs: 0xffffff,
-    pts: [[-300,-250],[-200,-280],[-100,-250],[-90,-60],[-30,-10],[30,-60],[40,-250],[130,-290],[220,-250],[230,-60],[290,0],[300,150],[220,250],[90,270],[40,180],[110,100],[60,30],[-40,70],[-70,180],[-150,270],[-270,240],[-310,130],[-240,40],[-290,-60]] }
+  { name: '눈꽃 마을', theme: 2, skyTop: 0x5f97dc, hill: 0xdfe9f7, sky: 0xd6ecff, ground: 0xf2f7ff, road: 0x55606e, leaf: 0x3d8f7a, trunk: 0x7a5a3c, scale: 0.9, obs: 0xffffff,
+    pts: [[-300,-250],[-200,-280],[-100,-250],[-90,-60],[-30,-10],[30,-60],[40,-250],[130,-290],[220,-250],[230,-60],[290,0],[300,150],[220,250],[90,270],[40,180],[110,100],[60,30],[-40,70],[-70,180],[-150,270],[-270,240],[-310,130],[-240,40],[-290,-60]] },
+  { name: '노을 해변', theme: 1, skyTop: 0x6a4fb0, hill: 0x8a5a7a, round: true, sky: 0xffb48a, ground: 0xf0d9a0, road: 0x5a5560, leaf: 0x3fa060, trunk: 0x9a6a3a, scale: 0.85, obs: 0xd9a066,
+    pts: [[-300,-280],[-100,-290],[120,-280],[280,-250],[320,-170],[260,-100],[140,-110],[60,-170],[-20,-110],[20,-30],[140,-10],[260,-20],[320,60],[280,150],[170,150],[110,80],[20,80],[-20,160],[40,240],[160,250],[120,310],[0,320],[-100,290],[-170,230],[-250,210],[-310,150],[-320,70],[-250,10],[-170,-40],[-190,-130],[-280,-160],[-330,-220]] },
+  { name: '달빛 숲', theme: 0, skyTop: 0x0d1436, hill: 0x1f3b3a, sky: 0x2a3566, ground: 0x2f6b45, road: 0x3d424d, leaf: 0x1f6e3a, trunk: 0x5a3d22, scale: 0.8, obs: 0xc9a24a,
+    pts: [[-300,-270],[0,-280],[280,-270],[330,-200],[330,100],[310,250],[250,290],[190,240],[185,-80],[140,-140],[95,-80],[90,230],[40,290],[-20,230],[-25,-80],[-70,-140],[-115,-80],[-120,230],[-170,290],[-240,270],[-300,200],[-320,0],[-330,-200]] },
+  { name: '얼음 호수', theme: 2, skyTop: 0x3f7fd0, hill: 0xbcd7f0, sky: 0xc4e6ff, ground: 0xbfe3f5, road: 0x4d5a6b, leaf: 0x2f7d7a, trunk: 0x6a5040, scale: 1, obs: 0xffffff,
+    pts: [[-300,-200],[-150,-200],[-50,-205],[-50,-250],[-80,-290],[-40,-320],[40,-320],[80,-290],[50,-250],[50,-205],[150,-200],[280,-190],[320,-110],[260,-40],[150,-60],[80,-10],[130,60],[250,70],[320,150],[280,250],[170,270],[100,210],[20,230],[-50,290],[-150,280],[-180,200],[-110,130],[-130,50],[-220,30],[-300,80],[-330,0],[-320,-120]] }
 ];
+var cuts = [], CUTW = 5, CUTX = 16;   // 숨은 지름길 (지도에는 안 나옴), 통로 반폭, 입구 앞뒤 여유
 var pads = [], obstacles = [];   // 가속 발판, 장애물 (트랙마다 정해진 자리라 모든 학생 화면에서 같음)
 var P = [], T = [], NR = [], SEG = 1, trackNo = -1, world = null, boxes = [], mapPts = null;
 function at(i, lat, y) { i = ((i % N) + N) % N; return new THREE.Vector3(P[i].x + NR[i].x * lat, y || 0, P[i].z + NR[i].z * lat); }
@@ -227,7 +234,35 @@ function at(i, lat, y) { i = ((i % N) + N) % N; return new THREE.Vector3(P[i].x 
 function clear(x, z) {
   var best = 1e9;
   for (var j = 0; j < N; j += 2) { var dx = P[j].x - x, dz = P[j].z - z; best = Math.min(best, dx * dx + dz * dz); }
-  return Math.sqrt(best);
+  return Math.min(Math.sqrt(best), cutDist(x, z));
+}
+function cutDist(x, z) {   // 가장 가까운 지름길 통로 중심선까지 거리
+  var best = 1e9;
+  cuts.forEach(function (c) {
+    var rx = x - c.ax, rz = z - c.az, t = Math.max(0, Math.min(c.len, rx * c.dx + rz * c.dz)), ex = rx - c.dx * t, ez = rz - c.dz * t;
+    best = Math.min(best, Math.sqrt(ex * ex + ez * ez));
+  });
+  return best;
+}
+// 지름길 자리 찾기: 도로가 크게 돌아가는 곳에서, 바깥 울타리끼리 곧게 이을 수 있고 다른 도로와 겹치지 않는 구간을 최대 2곳 고름.
+// 트랙 모양만으로 정해지므로 모든 학생 화면에서 같은 자리에 생깁니다.
+function findCuts() {
+  var cand = [];
+  for (var side = -1; side <= 1; side += 2) for (var a = 40; a < N - 80; a += 2) for (var n = 30; n <= 130 && a + n < N - 40; n += 2) {
+    var b = a + n, ax = P[a].x + NR[a].x * side * WALL, az = P[a].z + NR[a].z * side * WALL;
+    var dx = P[b].x + NR[b].x * side * WALL - ax, dz = P[b].z + NR[b].z * side * WALL - az, len = Math.sqrt(dx * dx + dz * dz), saved = n * SEG - len;
+    if (len < 30 || len > 150 || saved < 80 || saved > 280) continue;
+    dx /= len; dz /= len;
+    if (dx * T[a].x + dz * T[a].z < 0.25 || dx * T[b].x + dz * T[b].z < 0.25) continue;                                   // 진행 방향과 너무 어긋나면 탈 수 없음
+    if ((dx * NR[a].x + dz * NR[a].z) * side < 0.45 || (dx * NR[b].x + dz * NR[b].z) * side > -0.45) continue;   // 울타리를 비스듬히가 아니라 확실히 가로질러야 함
+    var ok = true;
+    for (var d = 14; d <= len - 14 && ok; d += 5) ok = clear(ax + dx * d, az + dz * d) > WALL + 6;
+    if (ok) cand.push({ a: a, b: b, side: side, ax: ax, az: az, dx: dx, dz: dz, len: len, saved: saved });
+  }
+  cand.sort(function (p, q) { return q.saved - p.saved; });
+  var res = [];
+  cand.forEach(function (c) { if (res.length < 2 && res.every(function (o) { return c.b < o.a - 30 || c.a > o.b + 30; })) res.push(c); });
+  return res;
 }
 var shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
 function textTex(text, bg, fg) {
@@ -251,6 +286,7 @@ var cheerTex = textTex('★ ' + SCHOOL + ' ' + CLASS_LONG + ' 화이팅 ★', '#
 var spinner = null;   // 천천히 도는 관람차
 
 function buildScenery(n, tk, world, cx, cz, half) {
+  n = tk.theme;   // 배경 종류 (0 초원, 1 협곡, 2 눈)
   var m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), i, c;
   function lam(color) { return new THREE.MeshLambertMaterial({ color: color, flatShading: true }); }
   function heading(i) { return Math.atan2(T[i].x, T[i].z); }
@@ -302,8 +338,9 @@ function buildScenery(n, tk, world, cx, cz, half) {
   var lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(5, 3, 0.8), new THREE.MeshBasicMaterial({ color: 0xfff6c8 }), 12);
   for (i = 0; i < 12; i++) {
     var li = Math.floor(N / 12 * i + 20), ls = i % 2 ? 1 : -1; c = at(li, ls * (WALL + 5));
-    m.makeTranslation(c.x, 11, c.z); poles.setMatrixAt(i, m);
-    m.makeRotationY(heading(li) - ls * Math.PI / 2).setPosition(c.x, 22.5, c.z); lamps.setMatrixAt(i, m);
+    var hide = cutDist(c.x, c.z) < 10 ? -300 : 0;   // 지름길 통로 위에는 세우지 않음
+    m.makeTranslation(c.x, 11 + hide, c.z); poles.setMatrixAt(i, m);
+    m.makeRotationY(heading(li) - ls * Math.PI / 2).setPosition(c.x, 22.5 + hide, c.z); lamps.setMatrixAt(i, m);
   }
   world.add(poles, lamps);
 
@@ -312,7 +349,7 @@ function buildScenery(n, tk, world, cx, cz, half) {
     var boards = new THREE.InstancedMesh(new THREE.PlaneGeometry(12, 3), new THREE.MeshBasicMaterial({ map: tex }), 14);
     for (var k = 0; k < 14; k++) {
       var bi = (k * 3 + b) * Math.floor(N / 42) + 6, bs = (k + b) % 2 ? 1 : -1; c = at(bi, bs * (WALL + 2.4));
-      m.makeRotationY(heading(bi) - bs * Math.PI / 2).setPosition(c.x, 3.2, c.z); boards.setMatrixAt(k, m);
+      m.makeRotationY(heading(bi) - bs * Math.PI / 2).setPosition(c.x, cutDist(c.x, c.z) < 10 ? -300 : 3.2, c.z); boards.setMatrixAt(k, m);
     }
     world.add(boards);
   });
@@ -396,6 +433,7 @@ function loadTrack(n) {
     T.push(t); NR.push(new THREE.Vector3(t.z, 0, -t.x));
   }
   SEG = curve.getLength() / N;
+  cuts = []; cuts = findCuts();
 
   var pos = [], col = [], nor = [], uvs = [], fpos = [], fcol = [], c = new THREE.Color();
   function quad(a, b, d, e, hex) {
@@ -414,8 +452,24 @@ function loadTrack(n) {
     strip(i, -HALF - 1.4, -HALF, 0.03, stripe); strip(i, HALF, HALF + 1.4, 0.03, stripe);
     if (i % 8 < 4) strip(i, -0.25, 0.25, 0.04, 0xffffff);
     var fence = (i >> 3) % 2 ? 0x2a6fd6 : 0xffffff;
-    [-WALL - 1.5, WALL + 1.5].forEach(function (w) { quad(at(i, w, 0), at(i + 1, w, 0), at(i + 1, w, 1.6), at(i, w, 1.6), fence); });
+    [-WALL - 1.5, WALL + 1.5].forEach(function (w) {
+      var fm = at(i, w).lerp(at(i + 1, w), 0.5);
+      if (cutDist(fm.x, fm.z) > CUTW + 2) quad(at(i, w, 0), at(i + 1, w, 0), at(i + 1, w, 1.6), at(i, w, 1.6), fence);   // 지름길 입구와 출구는 울타리를 비움
+    });
   }
+  // 숨은 지름길: 흙길 + 낮은 나무 울타리. 입구와 출구는 덤불로 가려 둠 (덤불은 그냥 지나갈 수 있음)
+  var bushMat = new THREE.MeshLambertMaterial({ color: 0x4c9a4a, flatShading: true });
+  cuts.forEach(function (ct) {
+    function cp(d, s, y) { return new THREE.Vector3(ct.ax + ct.dx * d + ct.dz * s, y, ct.az + ct.dz * d - ct.dx * s); }
+    quad(cp(-6, -CUTW, 0.035), cp(-6, CUTW, 0.035), cp(ct.len + 6, CUTW, 0.035), cp(ct.len + 6, -CUTW, 0.035), tk.path || 0xa8834f);
+    [-CUTW - 0.8, CUTW + 0.8].forEach(function (s) { quad(cp(9, s, 0), cp(ct.len - 9, s, 0), cp(ct.len - 9, s, 1.2), cp(9, s, 1.2), 0x8a5a2b); });
+    [ct.a, ct.b].forEach(function (ci) {
+      for (var bj = -1; bj <= 1; bj++) {
+        var bp = at(ci + bj, ct.side * (WALL + 1.5)), bush = new THREE.Mesh(new THREE.IcosahedronGeometry(2.7, 1), bushMat);
+        bush.position.set(bp.x, 1.3, bp.z); bush.scale.y = 0.8; world.add(bush);
+      }
+    });
+  });
   // 가속 발판: 밟으면 잠깐 부스터. 트랙을 6등분한 지점마다 좌우 번갈아 놓음
   pads.length = 0;
   for (var pn = 0; pn < 6; pn++) {
@@ -475,12 +529,12 @@ function loadTrack(n) {
   // 장애물: 도로 가장자리 쪽에 놓여 코스를 좁힘 (초원 건초 더미, 협곡 바위, 눈꽃 마을 눈사람)
   obstacles.length = 0;
   var obMat = new THREE.MeshLambertMaterial({ color: tk.obs });
-  for (var on = 0; on < 18; on++) {
+  for (var on = 0; on < 30; on++) {
     var oi = (on * 37 + 23 + n * 11) % N, olat = (on % 2 ? 1 : -1) * (6.5 + (on % 3));
     if (oi < 25 || oi > N - 60 || Math.abs(oi % 100 - 50) < 6 || pads.some(function (p) { return Math.abs(p.i - oi) < 8; })) continue;
     var op = at(oi, olat), og;
-    if (n === 0) og = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 2.4), obMat);
-    else if (n === 1) og = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6), obMat);
+    if (tk.theme === 0) og = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 2.4), obMat);
+    else if (tk.theme === 1) og = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6), obMat);
     else { og = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), obMat); var top = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), obMat); top.position.y = 1.7; og.add(top); }
     og.position.set(op.x, 1, op.z); og.rotation.y = on; world.add(og);
     obstacles.push({ x: op.x, z: op.z });
@@ -544,7 +598,7 @@ function addLabel(mesh, text, bg) {   // 다른 학생 카트 위에 띄우는 �
   x.fillStyle = bg || 'rgba(0,0,0,.55)'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = 'bold 36px sans-serif';
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 34);
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false }));
-  sp.scale.set(6, 1.5, 1); sp.position.y = 4; mesh.add(sp); mesh.userData.label = sp;
+  sp.scale.set(4.4, 1.1, 1); sp.position.y = 3.8; mesh.add(sp); mesh.userData.label = sp;
 }
 // 카트 모양(색, 캐릭터, 팀)이 바뀌었을 때만 다시 만듭니다. 팀전이면 차체가 팀 색이 됩니다.
 var room = null;
@@ -625,8 +679,16 @@ function locate(k) {
   k.idx = best;
   k.lat = (k.x - P[best].x) * NR[best].x + (k.z - P[best].z) * NR[best].z;
 }
+function cutAt(k) {   // 지금 자리와 방향이 지름길 입구에 들어맞으면 그 지름길
+  for (var i = 0; i < cuts.length; i++) {
+    var c = cuts[i], rx = k.x - c.ax, rz = k.z - c.az, t = rx * c.dx + rz * c.dz, s = rx * c.dz - rz * c.dx;
+    if (c.side * k.lat > 0 && Math.abs(k.idx - c.a) < 8 && t > -CUTX && t < c.len / 2 && Math.abs(s) < CUTW &&
+      k.speed > 0 && Math.sin(k.h) * c.dx + Math.cos(k.h) * c.dz > 0.3) return c;
+  }
+  return null;
+}
 function drive(k, steer, gas, dt) {
-  var max = k.max * (k.band || 1) * (Math.abs(k.lat) > HALF + 1 ? 0.45 : 1);
+  var max = k.max * (k.band || 1) * (k.cut ? 0.85 : Math.abs(k.lat) > HALF + 1 ? 0.45 : 1);
   // 드리프트: 더 날카롭게 돌면서 게이지를 채우고, 떼는 순간 채운 만큼 부스터
   var drifting = k.drift && steer !== 0 && k.speed > 22 && k.spinT <= 0;
   if (drifting) { k.charge = Math.min(1.6, k.charge + dt * 0.55); max *= 0.93; }
@@ -642,7 +704,13 @@ function drive(k, steer, gas, dt) {
   if (k.speed < -15) k.speed = -15;
   k.h += steer * 1.9 * (drifting ? 1.3 : 1) * dt * Math.max(-1, Math.min(1, k.speed / 18));
   k.x += Math.sin(k.h) * k.speed * dt; k.z += Math.cos(k.h) * k.speed * dt;
-  locate(k);
+  if (k.cut) {   // 지름길 통로 안: 도로 대신 통로를 따라가고, 통로 울타리 밖으로 못 나감
+    var c = k.cut, rx = k.x - c.ax, rz = k.z - c.az, t = rx * c.dx + rz * c.dz, s = rx * c.dz - rz * c.dx, inside = t > 0 && t < c.len;
+    if (inside && Math.abs(s) > CUTW) { var ov = s - Math.sign(s) * CUTW; k.x -= c.dz * ov; k.z += c.dx * ov; k.speed *= Math.max(0, 1 - 3 * dt); }
+    if (t < -CUTX || t > c.len + CUTX || (!inside && Math.abs(s) > CUTW + 2)) { k.idx = t > c.len / 2 ? c.b : c.a; k.cut = null; locate(k); }
+    else { k.idx = Math.round(c.a + Math.max(0, Math.min(1, t / c.len)) * (c.b - c.a)); k.lat = 0; return; }
+  } else locate(k);
+  if (Math.abs(k.lat) > HALF + 1 && (k.cut = cutAt(k))) return;
   if (Math.abs(k.lat) > WALL) {           // 울타리 밖으로 못 나가게
     var over = k.lat - Math.sign(k.lat) * WALL;
     k.x -= NR[k.idx].x * over; k.z -= NR[k.idx].z * over; k.lat -= over; k.speed *= Math.max(0, 1 - 3 * dt);
@@ -679,9 +747,10 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 var state = 'menu', raceT = 0, countT = 0, doneT = 0, G = { auto: false }, gasAt = 0, lastCount = 0, wrongT = 0;
 function place(k, n) {   // 그리드 n번 자리에 세우기 (한 줄에 3대)
   var i = N - 5 - Math.floor(n / 3) * 4, p = at(i, [-6, 0, 6][n % 3]);
-  k.x = p.x; k.z = p.z; k.h = Math.atan2(T[i].x, T[i].z); k.idx = i; k.speed = 0; k.lat = 0;
+  k.x = p.x; k.z = p.z; k.h = Math.atan2(T[i].x, T[i].z); k.idx = i; k.speed = 0; k.lat = 0; k.cut = null;
   k.item = null; k.itemDelay = 0; k.boostT = k.spinT = k.shieldT = k.spin = k.charge = k.slide = 0; k.drift = false; k.band = 1;
-  k.aim = (Math.random() - 0.5) * 6;   // AI가 달리는 좌우 위치 (가장자리 장애물을 피하도록 가운데 쪽) k.finished = false; k.finishT = 0;
+  k.finished = false; k.finishT = 0;
+  k.aim = (Math.random() - 0.5) * 6;   // AI가 달리는 좌우 위치 (가장자리 장애물을 피하도록 가운데 쪽)
   locate(k); k.lap = -1;
 }
 function resetRace(slot) {
@@ -740,7 +809,7 @@ function update(dt) {
       ? { steer: (keys.L || touch.L ? 1 : 0) - (keys.R || touch.R ? 1 : 0), gas: keys.D || touch.B ? -1 : (keys.U || touchMode ? 1 : 0) }
       : autopilot(k);
     k.drift = !k.finished && !G.auto && !!(keys.S || touch.S);
-    var facing = Math.sin(k.h) * T[k.idx].x + Math.cos(k.h) * T[k.idx].z;
+    var facing = k.cut ? 1 : Math.sin(k.h) * T[k.idx].x + Math.cos(k.h) * T[k.idx].z;
     wrongT = facing < -0.3 && k.speed > 5 && !k.finished ? wrongT + dt : 0;
     $('warn').textContent = wrongT > 0.8 ? '⚠ 반대 방향이에요!' : '';
     drive(k, inp.steer, inp.gas, dt);
@@ -765,7 +834,7 @@ function update(dt) {
     }
     local.forEach(function (c) {
       pads.forEach(function (pd) {
-        if ((c.idx - pd.i + N) % N < 4 && Math.abs(c.lat - pd.lat) < 3.8 && c.boostT < 0.9) { c.boostT = 1; if (c.isPlayer) sfx('boost'); }
+        if (!c.cut && (c.idx - pd.i + N) % N < 4 && Math.abs(c.lat - pd.lat) < 3.8 && c.boostT < 0.9) { c.boostT = 1; if (c.isPlayer) sfx('boost'); }
       });
       obstacles.forEach(function (o) {
         var ox = c.x - o.x, oz = c.z - o.z, od = Math.sqrt(ox * ox + oz * oz);
@@ -813,7 +882,7 @@ function draw(dt) {
   karts.forEach(function (k) {
     k.mesh.position.set(k.x, 0, k.z); k.mesh.rotation.y = k.h + k.spin + (k.slide || 0);
     k.mesh.userData.flame.visible = k.boostT > 0; k.mesh.userData.bubble.visible = k.shieldT > 0;
-    if (k.mesh.userData.label) k.mesh.userData.label.visible = Math.abs(k.x - camPos.x) + Math.abs(k.z - camPos.z) > 9;   // 카메라 바로 앞에서는 이름표가 화면을 가려서 숨김
+    if (k.mesh.userData.label) k.mesh.userData.label.visible = Math.abs(k.x - camPos.x) + Math.abs(k.z - camPos.z) > 24;   // 가까운 카트의 이름표는 화면을 가려서 숨김
   });
   if (spinner) spinner.rotation.z += dt * 0.15;
   var fc = focus || player;
@@ -939,6 +1008,7 @@ function ghostFrame(dt) {
     var p = k.t, ahead = Math.min(2, (performance.now() - k.at) / 1000 + 0.5) * p.v, a = 1 - Math.exp(-4 * dt);
     var i = Math.round(p.idx) % N, j = (i + Math.round(ahead / SEG) + N) % N;
     var lat = (p.x - P[i].x) * NR[i].x + (p.z - P[i].z) * NR[i].z, q = at(j, lat);
+    if (Math.abs(p.x - P[i].x) + Math.abs(p.z - P[i].z) > WALL * 1.6) { q.set(p.x + Math.sin(p.h) * ahead, 0, p.z + Math.cos(p.h) * ahead); j = i; }   // 지름길 안에서는 도로가 아니라 보던 방향으로 예측
     if (Math.abs(q.x - k.x) + Math.abs(q.z - k.z) > 60) a = 1;   // 너무 멀어졌으면 한 번에 옮김
     k.x += (q.x - k.x) * a; k.z += (q.z - k.z) * a;
     var dh = p.h + Math.atan2(T[j].x, T[j].z) - Math.atan2(T[i].x, T[i].z) - k.h; k.h += Math.atan2(Math.sin(dh), Math.cos(dh)) * a;
@@ -1030,12 +1100,13 @@ $('again').addEventListener('click', function () {   // 결과 화면의 '돌아
 function soloFromMenu() {
   audioOn(); player.name = $('name').value.trim().slice(0, 12) || '나';
   LS.setItem('kartName', player.name); $('menu').classList.add('hidden'); $('name').blur();
-  loadTrack(+$('trackSel').value); startSolo();
+  var tv = +$('trackSel').value;
+  loadTrack(tv < 0 ? (Math.max(0, trackNo) + 1 + Math.floor(Math.random() * (TRACKS.length - 1))) % TRACKS.length : tv); startSolo();
 }
 $('solo').addEventListener('click', soloFromMenu);
 $('qSel').value = LS.getItem('kartQ') === '0' ? '0' : '1'; setQuality($('qSel').value === '1');
 $('qSel').addEventListener('change', function () { LS.setItem('kartQ', $('qSel').value); setQuality($('qSel').value === '1'); });
-TRACKS.forEach(function (t, i) { var o = document.createElement('option'); o.value = i; o.textContent = t.name; $('trackSel').appendChild(o); });
+[{ name: '랜덤' }].concat(TRACKS).forEach(function (t, i) { var o = document.createElement('option'); o.value = i - 1; o.textContent = t.name; $('trackSel').appendChild(o); });
 $('toAdmin').addEventListener('click', function () { startAdmin(); $('pw').focus(); });
 if (!server) { $('toAdmin').classList.add('hidden'); $('go').classList.add('hidden'); }
 $('practice').addEventListener('click', function () { $('lobby').classList.add('hidden'); startSolo(); });
@@ -1046,7 +1117,7 @@ function startAdmin() {
   adminMode = true; document.body.classList.add('admin'); document.body.classList.remove('touch');
   $('menu').classList.add('hidden'); $('admin').classList.remove('hidden'); $('msg').textContent = '';
   scene.remove(player.mesh); karts = []; focus = null;
-  TRACKS.forEach(function (t, i) { var o = document.createElement('option'); o.value = i; o.textContent = t.name; $('aTrack').appendChild(o); });
+  [{ name: '랜덤 (경기마다 바뀜)' }].concat(TRACKS).forEach(function (t, i) { var o = document.createElement('option'); o.value = i - 1; o.textContent = t.name; $('aTrack').appendChild(o); });
   function sendSet() { lastSetAt = Date.now(); server.withSuccessHandler(adminTick).withFailureHandler(fail).adminSet(adminPw, +$('aTrack').value, $('aTeam').checked); }
   $('aTrack').addEventListener('change', sendSet); $('aTeam').addEventListener('change', sendSet);
   function fail(e) { $('pwErr').textContent = (e && e.message) || '연결 오류'; }
@@ -1071,7 +1142,7 @@ function onAdminState(r) {
   room = r.room; clockOff = r.now - Date.now();
   loadTrack(room.track);
   // 방금 바꾼 직후에는 서버의 옛 값이 늦게 도착해 선택을 되돌리지 않도록 잠시 기다립니다
-  if (Date.now() - lastSetAt > 3000) { $('aTrack').value = room.track; $('aTeam').checked = room.team; }
+  if (Date.now() - lastSetAt > 3000) { $('aTrack').value = room.rand ? -1 : room.track; $('aTeam').checked = room.team; }
   syncGhosts(r.players);
   if (!focus && karts.length) { focus = standings()[0]; camInit = false; }
   renderAdminList();
@@ -1091,7 +1162,7 @@ function renderAdminList() {
 
 // 메뉴 뒤 배경용으로 카트를 출발선에 세워 둠
 loadTrack(0); resetRace(0); state = 'menu'; $('msg').textContent = '';
-window.__game = { G: G, get karts() { return karts; }, out: function () { return out; }, player: player, get state() { return state; }, useItem: useItem, ITEMS: ITEMS, loadTrack: loadTrack, get trackNo() { return trackNo; }, get room() { return room; } };
+window.__game = { G: G, get cuts() { return cuts; }, get karts() { return karts; }, out: function () { return out; }, player: player, get state() { return state; }, useItem: useItem, ITEMS: ITEMS, loadTrack: loadTrack, get trackNo() { return trackNo; }, get room() { return room; } };
 requestAnimationFrame(frame);
 // 주소 끝에 ?admin=1 을 붙이면 관리자 화면
 if (window.google && google.script && google.script.url) google.script.url.getLocation(function (l) { if (l.parameter.admin) startAdmin(); });
