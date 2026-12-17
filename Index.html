@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>번개 카트 그랑프리</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: none; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; color: #fff; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,.6); pointer-events: none; }
+  #info { top: 12px; left: 14px; font-size: 22px; line-height: 1.35; }
+  #rank { font-size: 40px; color: #ffe14d; }
+  #map { top: 12px; right: 12px; width: 150px; height: 150px; background: rgba(0,0,0,.28); border-radius: 14px; }
+  #msg { top: 28%; left: 0; right: 0; text-align: center; font-size: 90px; color: #ffe14d; }
+  #slot { bottom: 16px; left: 50%; transform: translateX(-50%); width: 84px; height: 84px; border-radius: 18px;
+    background: rgba(0,0,0,.4); border: 4px solid #fff; font-size: 46px; display: flex; align-items: center;
+    justify-content: center; text-shadow: none; }
+  #slotName { bottom: 108px; left: 0; right: 0; text-align: center; font-size: 18px; }
+  .tbtn { position: fixed; bottom: 18px; width: 88px; height: 88px; border-radius: 50%; border: 3px solid #fff;
+    background: rgba(0,0,0,.35); color: #fff; font-size: 30px; font-weight: 800; display: none;
+    align-items: center; justify-content: center; touch-action: none; }
+  .tbtn.on { background: rgba(255,225,77,.7); }
+  .touch .tbtn { display: flex; }
+  #bD { right: 16px; bottom: 122px; font-size: 18px; }
+  #warn { top: 17%; left: 0; right: 0; text-align: center; font-size: 34px; color: #ff4d3d; }
+  #dash { top: 8px; left: 50%; transform: translateX(-50%); background: rgba(16,22,40,.82); border-radius: 12px; padding: 6px 14px 8px;
+    text-shadow: none; border: 2px solid rgba(255,255,255,.18); }
+  #dashBar { display: flex; gap: 2px; margin-bottom: 4px; }
+  #dashBar i { flex: 1; height: 5px; background: rgba(255,255,255,.16); border-radius: 2px; }
+  #dashBar i.on { background: #35e0a1; } #dashBar.boost i.on { background: #ff8a1e; }
+  #dashRow { display: flex; align-items: center; gap: 12px; }
+  #dashSpd { font-size: 44px; line-height: 44px; font-style: italic; min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+  #dash small { display: block; font-size: 11px; font-weight: 600; opacity: .75; text-align: right; }
+  #dashGear { font-size: 40px; line-height: 44px; color: #ffe14d; border-left: 2px solid rgba(255,255,255,.25); padding-left: 12px; min-width: 30px; text-align: center; }
+  #dashDrift { display: flex; flex-direction: column-reverse; gap: 2px; width: 16px; }
+  #dashDrift i { height: 5px; background: rgba(255,255,255,.16); border-radius: 2px; }
+  #dashDrift i.on { background: #5ad1ff; } #dashDrift.ready i.on { background: #ffe14d; }
+  #mute { top: 170px; right: 20px; font-size: 26px; pointer-events: auto; cursor: pointer; }
+  #bL { left: 16px; } #bR { left: 120px; } #bB { right: 120px; font-size: 18px; } #bI { right: 16px; font-size: 18px; }
+  .panel { position: fixed; inset: 0; display: flex; align-items: flex-start; justify-content: center;
+    background: rgba(20,40,80,.55); overflow: auto; }
+  .card { background: #fff; border-radius: 22px; padding: 16px 24px; max-width: 480px; width: 88%; margin: auto;
+    text-align: center; color: #223; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .card h1 { margin: 0 0 6px; font-size: 32px; color: #e8452c; }
+  .card p { margin: 4px 0; font-size: 14px; line-height: 1.4; }
+  .card input { font: inherit; font-size: 20px; padding: 8px 12px; border: 2px solid #9ab; border-radius: 10px;
+    width: 70%; text-align: center; margin: 10px 0; }
+  .card button { font: inherit; font-size: 22px; font-weight: 800; padding: 10px 34px; border: 0; border-radius: 14px;
+    background: #e8452c; color: #fff; cursor: pointer; margin-top: 8px; }
+  .card table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 15px; }
+  .card td { padding: 3px 6px; border-bottom: 1px solid #e3e8ee; }
+  .card td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .card h2 { font-size: 17px; margin: 12px 0 2px; color: #2a6fd6; }
+  .me td { background: #fff3b8; font-weight: 800; }
+  #admin { position: fixed; top: 10px; left: 10px; width: 290px; max-height: 92%; overflow: auto; background: rgba(255,255,255,.93);
+    border-radius: 14px; padding: 12px; color: #223; font-size: 14px; }
+  #admin h3 { margin: 0 0 6px; color: #e8452c; }
+  #admin button { font: inherit; font-weight: 800; padding: 8px 12px; border: 0; border-radius: 10px; background: #e8452c; color: #fff; cursor: pointer; margin: 4px 2px; }
+  #admin button.sub { background: #6b7a90; }
+  #admin input { font: inherit; padding: 6px; width: 130px; }
+  #admin table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  #admin td { padding: 5px 4px; border-bottom: 1px solid #dde3ea; cursor: pointer; }
+  #admin tr.sel td { background: #ffe14d; font-weight: 800; }
+  .admin #info, .admin #slot, .admin #slotName, .admin #dash, .admin #mute, .admin #warn, .admin .tbtn { display: none !important; }
+  .pick { display: flex; justify-content: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+  .pick div { width: 34px; height: 34px; border-radius: 9px; border: 3px solid #cfd6df; cursor: pointer; font-size: 22px; line-height: 34px; }
+  .pick div.on { border-color: #223; transform: scale(1.15); }
+  #teamHud { top: 96px; left: 0; right: 0; text-align: center; font-size: 22px; }
+  .admin #teamHud { top: 12px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="info" class="hud"><div id="rank">-</div><div id="lap"></div><div id="time"></div><div id="ping" style="font-size:15px"></div></div>
+<canvas id="map" class="hud" width="150" height="150"></canvas>
+<div id="msg" class="hud"></div>
+<div id="warn" class="hud"></div>
+<div id="teamHud" class="hud"></div>
+<div id="dash" class="hud">
+  <div id="dashBar"></div>
+  <div id="dashRow">
+    <div><div id="dashSpd">0</div><small>km/h</small></div>
+    <div><div id="dashGear">1</div><small style="text-align:center">기어</small></div>
+    <div id="dashDrift"></div>
+  </div>
+</div>
+<div id="mute" class="hud">🔊</div>
+<div id="slotName" class="hud"></div>
+<div id="slot" class="hud"></div>
+
+<div id="bL" class="tbtn">◀</div><div id="bR" class="tbtn">▶</div>
+<div id="bD" class="tbtn">드리프트</div><div id="bB" class="tbtn">브레이크</div><div id="bI" class="tbtn">아이템</div>
+
+<div id="menu" class="panel"><div class="card">
+  <h1>⚡ 번개 카트 그랑프리</h1>
+  <p>친구들과 함께 달려서 3바퀴를 가장 먼저 도는 사람이 우승!<br>물음표 상자를 먹으면 아이템이 나와요. 주황 발판은 가속! 장애물은 피하세요.</p>
+  <p>🚀 로켓 부스터 · 💧 물풍선 · 🍮 끈끈이 젤리 · 🛡️ 방울 보호막</p>
+  <p><b>키보드</b> 방향키(또는 WASD)로 운전, 스페이스로 아이템, Shift로 드리프트<br>
+     <b>터치</b> 화면 버튼으로 방향·아이템·드리프트 (자동으로 달려요)</p>
+  <p><b>드리프트</b>를 누른 채 방향을 틀면 게이지가 차고, 떼면 부스터가 나와요.<br>
+     <b>스타트 부스터</b>: "출발!" 직전에 ↑(터치는 드리프트)를 딱 맞춰 누르세요.</p>
+  <div id="pickColor" class="pick"></div>
+  <div id="pickChar" class="pick"></div>
+  <div style="font-size:14px">연습 트랙 <select id="trackSel" style="font:inherit"></select> · 화질 <select id="qSel" style="font:inherit"><option value="1">높음</option><option value="0">낮음 (느린 기기)</option></select></div>
+  <input id="name" maxlength="12" placeholder="이름을 쓰세요">
+  <br><button id="go">입장!</button>
+  <br><button id="solo" style="font-size:17px;padding:8px 20px;background:#2a6fd6">혼자 연습 (AI 상대)</button>
+  <br><button id="toAdmin" style="font-size:14px;padding:6px 14px;background:#6b7a90">선생님(관리자) 모드</button>
+</div></div>
+
+<div id="lobby" class="panel hidden"><div class="card">
+  <h1>⏳ 대기실</h1>
+  <p id="lobbyMsg">선생님이 시작하기를 기다리고 있어요.</p>
+  <button id="practice">기다리는 동안 AI와 연습하기</button>
+</div></div>
+
+<div id="admin" class="hidden">
+  <h3>⚡ 관리자</h3>
+  <div id="aLogin"><input id="pw" type="password" placeholder="관리자 비밀번호"> <button id="pwOk">확인</button><div id="pwErr"></div></div>
+  <div id="aMain" class="hidden">
+    <div id="aState"></div>
+    <div>트랙 <select id="aTrack"></select> <label><input type="checkbox" id="aTeam" style="width:auto"> 팀전</label></div>
+    <button id="aStart">경기 시작</button><button id="aLobby" class="sub">대기실로</button><button id="aClear" class="sub">접속 초기화</button>
+    <div>학생 이름을 누르면 그 학생을 따라가며 봅니다.</div>
+    <table id="aList"></table>
+  </div>
+</div>
+
+<div id="result" class="panel hidden"><div class="card">
+  <h1 id="resTitle"></h1>
+  <table id="resRace"></table>
+  <div id="resTeam"></div>
+  <h2 id="resBoardTitle">🏆 우리 반 최고 기록 TOP 10</h2>
+  <table id="resBoard"><tr><td>불러오는 중…</td></tr></table>
+  <button id="again">돌아가기</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+if (!window.THREE) { $('menu').querySelector('p').textContent = '3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침 해 주세요.'; return; }
+
+// 저장소가 막힌 환경에서도 게임이 멈추지 않게 하는 안전한 저장소
+function safeStore(name) {
+  var mem = {};
+  return {
+    getItem: function (k) { try { return window[name].getItem(k); } catch (e) { return k in mem ? mem[k] : null; } },
+    setItem: function (k, v) { try { window[name].setItem(k, v); } catch (e) { mem[k] = String(v); } }
+  };
+}
+var LS = safeStore('localStorage'), SS = safeStore('sessionStorage');
+var N = 600, HALF = 10, WALL = 17, LAPS = 3, MAXSPD = 60;
+var ITEMS = [
+  { id: 'boost', icon: '🚀', name: '로켓 부스터' },
+  { id: 'balloon', icon: '💧', name: '물풍선' },
+  { id: 'jelly', icon: '🍮', name: '끈끈이 젤리' },
+  { id: 'shield', icon: '🛡️', name: '방울 보호막' }
+];
+
+// ---------- 화면 ----------
+var renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fd3ff);   // loadTrack에서 그라데이션 하늘로 바뀜
+scene.fog = new THREE.Fog(0x8fd3ff, 180, 760);
+var camera = new THREE.PerspectiveCamera(70, 1, 0.5, 1500);
+scene.add(new THREE.HemisphereLight(0xdfeeff, 0x7a8f6a, 0.7));
+var sun = new THREE.DirectionalLight(0xfff1d6, 0.95), SUN_DIR = new THREE.Vector3(0.45, 0.72, 0.53).normalize();
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006;
+var sc0 = sun.shadow.camera; sc0.left = sc0.bottom = -110; sc0.right = sc0.top = 110; sc0.near = 10; sc0.far = 500;
+scene.add(sun, sun.target);
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// 화질: 높음 = 실제 그림자 + 선명한 해상도, 낮음 = 느린 기기용
+var hq = true;
+function setQuality(on) {
+  hq = on; renderer.shadowMap.enabled = on; sun.castShadow = on;
+  renderer.setPixelRatio(on ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+  scene.traverse(function (o) { if (o.material && o.material.isMaterial) o.material.needsUpdate = true; });
+  if (typeof shadowMat !== 'undefined') shadowMat.visible = !on;   // 낮음에서는 둥근 가짜 그림자
+  resize();
+}
+function noiseTex(base, spread, rep) {   // 아스팔트/잔디 같은 자잘한 얼룩 질감
+  var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d'), d = x.createImageData(256, 256);
+  for (var i = 0; i < d.data.length; i += 4) { var v = base + (Math.random() - 0.5) * spread; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  x.globalAlpha = 0.06; for (i = 0; i < 60; i++) { x.fillStyle = i % 2 ? '#000' : '#fff'; x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 30, 0, 7); x.fill(); }
+  var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 4; return t;
+}
+var roadTex = noiseTex(225, 60, 1), groundTex = noiseTex(215, 70, 90);
+// 하늘 돔과 태양
+var dome = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
+dome.renderOrder = -2; scene.add(dome);
+var sunSprite = (function () {
+  var cv = document.createElement('canvas'); cv.width = cv.height = 128; var x = cv.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.18, 'rgba(255,244,200,.9)'); g.addColorStop(0.5, 'rgba(255,230,160,.25)'); g.addColorStop(1, 'rgba(255,230,160,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.scale.set(260, 260, 1); s.renderOrder = -1; scene.add(s); return s;
+})();
+function resize() {
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+
+// ---------- 트랙 (3종, 관리자가 고름) ----------
+var TRACKS = [
+  { name: '초원 서킷', skyTop: 0x2f7fe0, hill: 0x4f9e5a, round: true, sky: 0xa6dcff, ground: 0x6cc24a, road: 0x4a4f5a, leaf: 0x2f9e44, trunk: 0x8a5a2b, scale: 1, obs: 0xe0b84a,
+    pts: [[0,-260],[150,-260],[260,-200],[270,-100],[190,-50],[90,-80],[20,-30],[60,50],[170,60],[270,120],[260,230],[150,270],[60,220],[-20,150],[-90,210],[-190,250],[-270,180],[-250,70],[-160,30],[-150,-60],[-240,-110],[-250,-210],[-150,-260]] },
+  { name: '모래 협곡', skyTop: 0x4f9fe8, hill: 0xb8683a, sky: 0xffd9a0, ground: 0xe2b96b, road: 0x6e5d50, leaf: 0xc8763a, trunk: 0xc8763a, rock: true, scale: 0.95, obs: 0x9a5a34,
+    pts: [[-280,-240],[280,-240],[330,-170],[280,-100],[170,-110],[110,-50],[170,20],[290,30],[330,110],[270,190],[150,180],[90,110],[10,100],[-40,170],[20,250],[-60,300],[-170,260],[-180,150],[-110,60],[-150,-30],[-260,-20],[-330,-90],[-330,-190]] },
+  { name: '눈꽃 마을', skyTop: 0x5f97dc, hill: 0xdfe9f7, sky: 0xd6ecff, ground: 0xf2f7ff, road: 0x55606e, leaf: 0x3d8f7a, trunk: 0x7a5a3c, scale: 0.9, obs: 0xffffff,
+    pts: [[-300,-250],[-200,-280],[-100,-250],[-90,-60],[-30,-10],[30,-60],[40,-250],[130,-290],[220,-250],[230,-60],[290,0],[300,150],[220,250],[90,270],[40,180],[110,100],[60,30],[-40,70],[-70,180],[-150,270],[-270,240],[-310,130],[-240,40],[-290,-60]] }
+];
+var pads = [], obstacles = [];   // 가속 발판, 장애물 (트랙마다 정해진 자리라 모든 학생 화면에서 같음)
+var P = [], T = [], NR = [], SEG = 1, trackNo = -1, world = null, boxes = [], mapPts = null;
+function at(i, lat, y) { i = ((i % N) + N) % N; return new THREE.Vector3(P[i].x + NR[i].x * lat, y || 0, P[i].z + NR[i].z * lat); }
+
+// 어떤 지점이 도로 중심선에서 얼마나 떨어져 있는지 (배경 구조물을 도로와 겹치지 않게 놓는 데 씀)
+function clear(x, z) {
+  var best = 1e9;
+  for (var j = 0; j < N; j += 2) { var dx = P[j].x - x, dz = P[j].z - z; best = Math.min(best, dx * dx + dz * dz); }
+  return Math.sqrt(best);
+}
+var shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
+function textTex(text, bg, fg) {
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; var x = cv.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, 256, 64); x.fillStyle = fg; x.font = 'bold italic 40px sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 34, 240); return new THREE.CanvasTexture(cv);
+}
+var crowdTex = (function () {   // 관중석에 앉은 사람들 (색 점)
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; var x = cv.getContext('2d');
+  x.fillStyle = '#39404d'; x.fillRect(0, 0, 256, 64);
+  var cols = ['#ff5a4d', '#ffd23f', '#35c46a', '#4da3ff', '#ffffff', '#ff8ac8', '#ffa94d'];
+  for (var r = 0; r < 6; r++) for (var c = 0; c < 42; c++) {
+    if (Math.random() < 0.12) continue;
+    x.fillStyle = cols[Math.floor(Math.random() * cols.length)]; x.fillRect(c * 6 + 2 + (r % 2) * 3, r * 10 + 3, 4, 6);
+  }
+  return new THREE.CanvasTexture(cv);
+})();
+var SCHOOL = '문산초', CLASS = '6-2', CLASS_LONG = '6학년 2반';   // 광고판, 현수막에 쓰는 우리 반 이름 (여기만 바꾸면 됩니다)
+var BOARDS = [textTex(SCHOOL + ' ' + CLASS, '#e8452c', '#fff'), textTex(CLASS + ' 화이팅!', '#ffd23f', '#223'), textTex('달려라 ' + CLASS + '!', '#2a6fd6', '#fff')];
+var cheerTex = textTex('★ ' + SCHOOL + ' ' + CLASS_LONG + ' 화이팅 ★', '#1d3f8f', '#fff'), startTex = textTex(SCHOOL + ' ' + CLASS + ' 그랑프리', '#ffe14d', '#223');
+var spinner = null;   // 천천히 도는 관람차
+
+function buildScenery(n, tk, world, cx, cz, half) {
+  var m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), i, c;
+  function lam(color) { return new THREE.MeshLambertMaterial({ color: color, flatShading: true }); }
+  function heading(i) { return Math.atan2(T[i].x, T[i].z); }
+  // 도로에서 lat만큼 떨어진 빈 자리 찾기
+  function spotsFor(count, lat, minClear, start, step) {
+    var out = [];
+    for (var s = start; s < N && out.length < count; s += step) for (var side = -1; side <= 1 && out.length < count; side += 2) {
+      var p = at(s, side * lat);
+      if (clear(p.x, p.z) > minClear && !out.some(function (o) { return Math.abs(o.x - p.x) + Math.abs(o.z - p.z) < 60; })) { p.i = s; p.side = side; out.push(p); }
+    }
+    return out;
+  }
+
+  // 먼 산 (지평선)
+  var hills = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 9), lam(tk.hill), 26);
+  for (i = 0; i < 26; i++) {
+    var a = i / 26 * Math.PI * 2, rr = half + 330 + (i % 3) * 40, hh = 45 + (i * 37 % 50);
+    m.makeScale(130 + (i * 53 % 70), hh, 90 + (i * 29 % 70)).setPosition(cx + Math.cos(a) * rr, hh / 2 - 2, cz + Math.sin(a) * rr); hills.setMatrixAt(i, m);
+  }
+  world.add(hills);
+
+  // 구름
+  var cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: 0.9 });
+  var clouds = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), cloudMat, 45);
+  for (i = 0; i < 15; i++) {
+    var ca = i * 2.4, cr = 120 + (i * 97 % (half + 150)), bx = cx + Math.cos(ca) * cr, bz = cz + Math.sin(ca) * cr, by = 170 + (i * 31 % 70);
+    for (var j = 0; j < 3; j++) { m.makeScale(34 - j * 6, 8 - j * 2, 20 - j * 3).setPosition(bx + j * 18 - 18, by + (j % 2) * 4, bz + j * 6); clouds.setMatrixAt(i * 3 + j, m); }
+  }
+  world.add(clouds);
+
+  // 관중석: 계단식 좌석 + 지붕
+  var seatMat = new THREE.MeshLambertMaterial({ map: crowdTex }), grey = lam(0x8b93a1), roofMat = lam(n === 2 ? 0xc0392b : 0xf2f4f8);
+  [[10, 1], [10, -1], [Math.floor(N / 2), 1], [Math.floor(N / 3), -1]].forEach(function (s) {
+    var p = at(s[0], s[1] * (WALL + 18));
+    if (clear(p.x, p.z) < WALL + 14) return;
+    var g = new THREE.Group(); g.position.copy(p); g.rotation.y = heading(s[0]);
+    for (var k = 0; k < 4; k++) { var st = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2 + k * 2.2, 44), grey); st.position.set(s[1] * (k * 3.4 - 5), 1 + k * 1.1, 0); g.add(st); }
+    var seats = new THREE.Mesh(new THREE.PlaneGeometry(44, 15), seatMat);
+    seats.rotation.order = 'YXZ'; seats.rotation.y = -s[1] * Math.PI / 2; seats.rotation.x = -1.0; seats.position.set(s[1] * 0.2, 5.6, 0); g.add(seats);
+    var roof = new THREE.Mesh(new THREE.BoxGeometry(17, 0.7, 47), roofMat); roof.position.set(s[1] * 1, 15.5, 0); roof.rotation.z = s[1] * 0.12; g.add(roof);
+    [-21, 0, 21].forEach(function (z) { var po = new THREE.Mesh(new THREE.BoxGeometry(0.7, 16, 0.7), grey); po.position.set(s[1] * 8, 8, z); g.add(po); });
+    var cheer = new THREE.Mesh(new THREE.PlaneGeometry(44, 3), new THREE.MeshBasicMaterial({ map: cheerTex }));   // 지붕 앞 응원 현수막
+    cheer.rotation.y = -s[1] * Math.PI / 2; cheer.position.set(-s[1] * 7.7, 13.6, 0); g.add(cheer);
+    world.add(g);
+  });
+
+  // 조명탑
+  var poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 22, 6), lam(0x6b7482), 12);
+  var lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(5, 3, 0.8), new THREE.MeshBasicMaterial({ color: 0xfff6c8 }), 12);
+  for (i = 0; i < 12; i++) {
+    var li = Math.floor(N / 12 * i + 20), ls = i % 2 ? 1 : -1; c = at(li, ls * (WALL + 5));
+    m.makeTranslation(c.x, 11, c.z); poles.setMatrixAt(i, m);
+    m.makeRotationY(heading(li) - ls * Math.PI / 2).setPosition(c.x, 22.5, c.z); lamps.setMatrixAt(i, m);
+  }
+  world.add(poles, lamps);
+
+  // 광고판: 울타리 바깥에 도로를 보고 서 있음
+  BOARDS.forEach(function (tex, b) {
+    var boards = new THREE.InstancedMesh(new THREE.PlaneGeometry(12, 3), new THREE.MeshBasicMaterial({ map: tex }), 14);
+    for (var k = 0; k < 14; k++) {
+      var bi = (k * 3 + b) * Math.floor(N / 42) + 6, bs = (k + b) % 2 ? 1 : -1; c = at(bi, bs * (WALL + 2.4));
+      m.makeRotationY(heading(bi) - bs * Math.PI / 2).setPosition(c.x, 3.2, c.z); boards.setMatrixAt(k, m);
+    }
+    world.add(boards);
+  });
+
+  // 출발선 현수막
+  [1, -1].forEach(function (f) {
+    var ban = new THREE.Mesh(new THREE.PlaneGeometry(WALL * 2, 2), new THREE.MeshBasicMaterial({ map: startTex }));
+    ban.position.set(P[0].x + T[0].x * 0.55 * f, 9, P[0].z + T[0].z * 0.55 * f); ban.rotation.y = heading(0) + (f > 0 ? 0 : Math.PI); world.add(ban);
+  });
+
+  // 트랙별 볼거리
+  spinner = null;
+  if (n === 0) {   // 초원 서킷: 관람차
+    c = spotsFor(1, 95, 78, 40, 12)[0] || spotsFor(1, 75, 60, 40, 12)[0];
+    if (c) {
+      var fw = new THREE.Group(); fw.position.set(c.x, 0, c.z); fw.rotation.y = heading(c.i) + Math.PI / 2;
+      var steel = lam(0xe8452c), R = 30;
+      [-1, 1].forEach(function (s) { var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.1, 40, 6), lam(0xf2f4f8)); leg.position.set(s * 10, 18, 0); leg.rotation.z = s * 0.28; fw.add(leg); });
+      spinner = new THREE.Group(); spinner.position.y = 36; fw.add(spinner);
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(R, 0.7, 6, 40), steel); spinner.add(ring);
+      var ring2 = new THREE.Mesh(new THREE.TorusGeometry(R * 0.55, 0.4, 6, 30), steel); spinner.add(ring2);
+      var spokes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.25, R * 2, 5), lam(0xf2f4f8), 8);
+      var cabins = new THREE.InstancedMesh(new THREE.SphereGeometry(2.6, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), 16), col = new THREE.Color();
+      for (i = 0; i < 8; i++) { m.makeRotationZ(i * Math.PI / 8); spokes.setMatrixAt(i, m); }
+      for (i = 0; i < 16; i++) {
+        var an = i / 16 * Math.PI * 2; m.makeTranslation(Math.cos(an) * R, Math.sin(an) * R, 0); cabins.setMatrixAt(i, m);
+        cabins.setColorAt(i, col.set(COLORS[i % COLORS.length]));
+      }
+      spinner.add(spokes, cabins); world.add(fw);
+    }
+  } else if (n === 1) {   // 모래 협곡: 열기구
+    var pts = spotsFor(6, 70, 45, 30, 45);
+    var bal = new THREE.InstancedMesh(new THREE.SphereGeometry(11, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), pts.length);
+    var bask = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 3, 3), lam(0x7a5230), pts.length), bc = new THREE.Color();
+    pts.forEach(function (p, k) {
+      var y = 75 + k * 9; m.makeScale(1, 1.2, 1).setPosition(p.x, y, p.z); bal.setMatrixAt(k, m); bal.setColorAt(k, bc.set(COLORS[(k * 3) % COLORS.length]));
+      m.makeTranslation(p.x, y - 17, p.z); bask.setMatrixAt(k, m);
+    });
+    world.add(bal, bask);
+  } else {   // 눈꽃 마을: 오두막과 큰 장식 나무
+    var hs = spotsFor(10, 34, 30, 15, 28);
+    var walls = new THREE.InstancedMesh(new THREE.BoxGeometry(9, 6, 8), lam(0xb5763c), hs.length);
+    var roofs = new THREE.InstancedMesh(new THREE.ConeGeometry(8, 5, 4), lam(0xc0392b), hs.length);
+    hs.forEach(function (p, k) {
+      var ry = heading(p.i);
+      m.makeRotationY(ry).setPosition(p.x, 3, p.z); walls.setMatrixAt(k, m);
+      m.makeRotationY(ry + Math.PI / 4).setPosition(p.x, 8.5, p.z); roofs.setMatrixAt(k, m);
+    });
+    world.add(walls, roofs);
+    c = spotsFor(1, 70, 55, 40, 12)[0];
+    if (c) {
+      for (i = 0; i < 4; i++) { var tier = new THREE.Mesh(new THREE.ConeGeometry(16 - i * 3.5, 16, 8), lam(0x2f8f6a)); tier.position.set(c.x, 12 + i * 9, c.z); world.add(tier); }
+      var star = new THREE.Mesh(new THREE.OctahedronGeometry(3.5), new THREE.MeshBasicMaterial({ color: 0xffe14d })); star.position.set(c.x, 50, c.z); world.add(star);
+    }
+  }
+}
+
+function loadTrack(n) {
+  if (n === trackNo || !TRACKS[n]) return;
+  trackNo = n; var tk = TRACKS[n];
+  if (world) {
+    scene.remove(world);
+    world.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+  }
+  world = new THREE.Group(); scene.add(world);
+  // 하늘: 위는 짙고 지평선은 옅은 그라데이션
+  var sk = document.createElement('canvas'); sk.width = 2; sk.height = 256; var sx = sk.getContext('2d'), sg = sx.createLinearGradient(0, 0, 0, 256);
+  function css(hex) { return '#' + ('00000' + hex.toString(16)).slice(-6); }
+  sg.addColorStop(0, css(tk.skyTop)); sg.addColorStop(0.5, css(tk.sky)); sg.addColorStop(1, css(tk.sky));
+  sx.fillStyle = sg; sx.fillRect(0, 0, 2, 256);
+  if (dome.material.map) dome.material.map.dispose();
+  dome.material.map = new THREE.CanvasTexture(sk); dome.material.needsUpdate = true;
+  scene.background.set(tk.sky); scene.fog.color.set(tk.sky);
+
+  var curve = new THREE.CatmullRomCurve3(tk.pts.map(function (p) { return new THREE.Vector3(p[0] * tk.scale, 0, p[1] * tk.scale); }), true, 'centripetal');
+  var pts = curve.getSpacedPoints(N); pts.pop();
+  P.length = T.length = NR.length = 0;
+  pts.forEach(function (p) { P.push(p); });
+  for (var i = 0; i < N; i++) {
+    var t = P[(i + 1) % N].clone().sub(P[(i + N - 1) % N]).normalize();
+    T.push(t); NR.push(new THREE.Vector3(t.z, 0, -t.x));
+  }
+  SEG = curve.getLength() / N;
+
+  var pos = [], col = [], nor = [], uvs = [], fpos = [], fcol = [], c = new THREE.Color();
+  function quad(a, b, d, e, hex) {
+    c.set(hex);
+    if (Math.abs(a.y - d.y) > 0.5) {   // 세로로 선 울타리: 빛 계산 없이 그대로 칠함
+      [a, b, d, a, d, e].forEach(function (v) { fpos.push(v.x, v.y, v.z); fcol.push(c.r, c.g, c.b); }); return;
+    }
+    // 바닥 면: 윗면이 하늘을 보도록 꼭짓점 순서를 맞춤 (빛과 그림자를 받음)
+    var upward = (b.z - a.z) * (d.x - a.x) - (b.x - a.x) * (d.z - a.z) > 0;
+    (upward ? [a, b, d, a, d, e] : [a, d, b, a, e, d]).forEach(function (v) { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); nor.push(0, 1, 0); uvs.push(v.x / 14, v.z / 14); });
+  }
+  function strip(i, a, b, y, hex) { quad(at(i, a, y), at(i, b, y), at(i + 1, b, y), at(i + 1, a, y), hex); }
+  for (i = 0; i < N; i++) {
+    strip(i, -HALF, HALF, 0.02, tk.road);
+    var stripe = (i >> 2) % 2 ? 0xffffff : 0xe8452c;
+    strip(i, -HALF - 1.4, -HALF, 0.03, stripe); strip(i, HALF, HALF + 1.4, 0.03, stripe);
+    if (i % 8 < 4) strip(i, -0.25, 0.25, 0.04, 0xffffff);
+    var fence = (i >> 3) % 2 ? 0x2a6fd6 : 0xffffff;
+    [-WALL - 1.5, WALL + 1.5].forEach(function (w) { quad(at(i, w, 0), at(i + 1, w, 0), at(i + 1, w, 1.6), at(i, w, 1.6), fence); });
+  }
+  // 가속 발판: 밟으면 잠깐 부스터. 트랙을 6등분한 지점마다 좌우 번갈아 놓음
+  pads.length = 0;
+  for (var pn = 0; pn < 6; pn++) {
+    var pd = { i: Math.floor(N / 6 * pn + N / 12 + 28), lat: pn % 2 ? 4.5 : -4.5 }; pads.push(pd);
+    for (var pj = 0; pj < 4; pj++) strip(pd.i + pj, pd.lat - 3.5, pd.lat + 3.5, 0.045, pj % 2 ? 0xffe14d : 0xff8a1e);
+  }
+  for (var k = 0; k < 10; k++) for (var r = 0; r < 2; r++)   // 출발선 체크무늬
+    strip(r, -HALF + k * 2, -HALF + k * 2 + 2, 0.05, (k + r) % 2 ? 0xffffff : 0x111111);
+  var g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  var roadMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: roadTex }));
+  roadMesh.receiveShadow = true; world.add(roadMesh);
+  var fg = new THREE.BufferGeometry();
+  fg.setAttribute('position', new THREE.Float32BufferAttribute(fpos, 3));
+  fg.setAttribute('color', new THREE.Float32BufferAttribute(fcol, 3));
+  world.add(new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+
+  var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  P.forEach(function (p) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); });
+  var sc = 130 / Math.max(maxX - minX, maxZ - minZ);
+  mapPts = function (x, z) { return [140 - (x - minX) * sc - (130 - (maxX - minX) * sc) / 2, 10 + (z - minZ) * sc + (130 - (maxZ - minZ) * sc) / 2]; };
+
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ color: tk.ground, map: groundTex }));
+  ground.receiveShadow = true;
+  ground.rotation.x = -Math.PI / 2; ground.position.set((minX + maxX) / 2, -0.05, (minZ + maxZ) / 2); world.add(ground);
+
+  // 출발 아치
+  var arch = new THREE.Group(), red = new THREE.MeshLambertMaterial({ color: 0xe8452c });
+  [-WALL, WALL].forEach(function (w) { var p = new THREE.Mesh(new THREE.BoxGeometry(1, 9, 1), red); p.position.set(w, 4.5, 0); arch.add(p); });
+  var bar = new THREE.Mesh(new THREE.BoxGeometry(WALL * 2 + 1, 2, 1), new THREE.MeshLambertMaterial({ color: 0xffe14d })); bar.position.y = 9; arch.add(bar);
+  arch.position.copy(P[0]); arch.rotation.y = Math.atan2(T[0].x, T[0].z); world.add(arch);
+
+  // 나무 (초원은 둥근 활엽수, 협곡은 바위, 눈꽃 마을은 침엽수) + 바닥 그림자
+  var spots = [];
+  for (var n2 = 0; n2 < 1200 && spots.length < 280; n2++) {
+    var x = minX - 100 + Math.random() * (maxX - minX + 200), z = minZ - 100 + Math.random() * (maxZ - minZ + 200);
+    if (clear(x, z) > 26) spots.push([x, z, 0.8 + Math.random() * 0.9]);
+  }
+  var trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 0.8, 4, 6), new THREE.MeshLambertMaterial({ color: tk.trunk }), spots.length);
+  var leaves = new THREE.InstancedMesh(tk.round ? new THREE.IcosahedronGeometry(3.6, 1) : new THREE.ConeGeometry(3.4, 8, 7),
+    new THREE.MeshLambertMaterial({ color: tk.leaf, flatShading: true }), spots.length);
+  var shades = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 12), shadowMat, spots.length);
+  var m = new THREE.Matrix4(), flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+  spots.forEach(function (s, i) {
+    m.makeScale(s[2], s[2], s[2]).setPosition(s[0], 2 * s[2], s[1]); trunks.setMatrixAt(i, m);
+    if (tk.rock) m.makeScale(s[2] * 1.5, s[2] * 0.6, s[2] * 1.5).setPosition(s[0], 2.4 * s[2], s[1]);
+    else m.makeScale(s[2], s[2], s[2]).setPosition(s[0], (tk.round ? 6.2 : 7.5) * s[2], s[1]);
+    leaves.setMatrixAt(i, m);
+    m.makeScale(4.2 * s[2], 1, 4.2 * s[2]).multiply(flat).setPosition(s[0] + 1.5, 0, s[1] + 1.5); shades.setMatrixAt(i, m);
+  });
+  world.add(trunks, leaves, shades);
+  buildScenery(n, tk, world, (minX + maxX) / 2, (minZ + maxZ) / 2, Math.max(maxX - minX, maxZ - minZ) / 2);
+
+  // 장애물: 도로 가장자리 쪽에 놓여 코스를 좁힘 (초원 건초 더미, 협곡 바위, 눈꽃 마을 눈사람)
+  obstacles.length = 0;
+  var obMat = new THREE.MeshLambertMaterial({ color: tk.obs });
+  for (var on = 0; on < 18; on++) {
+    var oi = (on * 37 + 23 + n * 11) % N, olat = (on % 2 ? 1 : -1) * (6.5 + (on % 3));
+    if (oi < 25 || oi > N - 60 || Math.abs(oi % 100 - 50) < 6 || pads.some(function (p) { return Math.abs(p.i - oi) < 8; })) continue;
+    var op = at(oi, olat), og;
+    if (n === 0) og = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 2.4), obMat);
+    else if (n === 1) og = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6), obMat);
+    else { og = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), obMat); var top = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), obMat); top.position.y = 1.7; og.add(top); }
+    og.position.set(op.x, 1, op.z); og.rotation.y = on; world.add(og);
+    obstacles.push({ x: op.x, z: op.z });
+  }
+
+  world.traverse(function (o) {
+    if (o.isMesh && o !== roadMesh && o !== ground && !o.material.isMeshBasicMaterial) o.castShadow = true;
+  });
+
+  // 아이템 상자
+  boxes.length = 0;
+  for (r = 0; r < 6; r++) [-6, -2, 2, 6].forEach(function (lat) {
+    var p = at(Math.floor(N / 6 * r + N / 12), lat, 1.4);
+    var mesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), new THREE.MeshBasicMaterial({ map: qTex, transparent: true, opacity: 0.9 }));
+    mesh.position.copy(p); world.add(mesh); boxes.push({ x: p.x, z: p.z, mesh: mesh, cool: 0 });
+  });
+}
+
+// ---------- 카트 ----------
+function box(w, h, d, color, x, y, z) {
+  var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: color }));
+  b.position.set(x, y, z); return b;
+}
+var COLORS = [0xe8452c, 0xff9f1c, 0xffd23f, 0x35c46a, 0x2f8bff, 0x8a63ff, 0xff6fb1, 0x30c5c0];
+var TEAM = [{ name: '빨강', color: 0xe8452c, css: '#e8452c' }, { name: '파랑', color: 0x2f8bff, css: '#2f8bff' }];
+var CHARS = ['🪖', '🐻', '🐰', '🐱', '🤖'];   // 헬멧, 곰, 토끼, 고양이, 로봇 (모두 기본 도형으로 만든 우리 게임 캐릭터)
+function makeHead(ch) {
+  var g = new THREE.Group(), skin = [0xffffff, 0x9b6a3c, 0xfafafa, 0xffa94d, 0xb8c0cc][ch];
+  function part(geo, color, x, y, z) { var m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: color })); m.position.set(x, y, z); g.add(m); return m; }
+  if (ch === 4) { part(new THREE.BoxGeometry(0.75, 0.65, 0.7), skin, 0, 0, 0); part(new THREE.CylinderGeometry(0.04, 0.04, 0.4), 0x555555, 0, 0.5, 0); part(new THREE.SphereGeometry(0.1, 8, 6), 0xff3b30, 0, 0.72, 0); }
+  else part(new THREE.SphereGeometry(0.42, 12, 10), skin, 0, 0, 0);
+  if (ch === 0) part(new THREE.BoxGeometry(0.6, 0.18, 0.1), 0x222222, 0, 0.05, 0.38);
+  else [-0.15, 0.15].forEach(function (x) { part(new THREE.SphereGeometry(0.06, 6, 5), 0x111111, x, 0.06, 0.39); });
+  [-1, 1].forEach(function (s) {
+    if (ch === 1) part(new THREE.SphereGeometry(0.16, 8, 6), skin, s * 0.3, 0.36, 0);
+    if (ch === 2) part(new THREE.BoxGeometry(0.14, 0.6, 0.1), skin, s * 0.17, 0.62, 0);
+    if (ch === 3) part(new THREE.ConeGeometry(0.15, 0.3, 4), skin, s * 0.25, 0.44, 0);
+  });
+  g.position.set(0, 1.45, -0.3); return g;
+}
+function makeKartMesh(color, ch) {
+  var g = new THREE.Group();
+  g.add(box(1.9, 0.5, 2.9, color, 0, 0.55, 0), box(1.3, 0.35, 0.9, color, 0, 0.5, 1.7),
+        box(1.1, 0.7, 0.4, 0x333842, 0, 1.0, -0.9), box(2.2, 0.12, 0.5, 0xffffff, 0, 1.45, -1.5),
+        box(0.12, 0.5, 0.12, 0x333842, -0.8, 1.15, -1.5), box(0.12, 0.5, 0.12, 0x333842, 0.8, 1.15, -1.5), makeHead(ch || 0));
+  var wg = new THREE.CylinderGeometry(0.45, 0.45, 0.4, 12), wm = new THREE.MeshLambertMaterial({ color: 0x1b1b1f });
+  [[-1.1, 1], [1.1, 1], [-1.1, -1], [1.1, -1]].forEach(function (p) {
+    var w = new THREE.Mesh(wg, wm); w.rotation.z = Math.PI / 2; w.position.set(p[0], 0.45, p[1]); g.add(w);
+  });
+  var flame = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.2, 8), new THREE.MeshBasicMaterial({ color: 0xffa01e }));
+  flame.rotation.x = -Math.PI / 2; flame.position.set(0, 0.6, -2.6); flame.visible = false; g.add(flame);
+  var bubble = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.35 }));
+  bubble.position.y = 0.9; bubble.visible = false; g.add(bubble);
+  var shade = new THREE.Mesh(new THREE.CircleGeometry(2.1, 16), shadowMat); shade.rotation.x = -Math.PI / 2; shade.position.y = 0.07; g.add(shade);
+  g.traverse(function (o) { if (o.isMesh && o !== flame && o !== bubble && o !== shade) o.castShadow = true; });
+  g.userData = { flame: flame, bubble: bubble };
+  scene.add(g); return g;
+}
+function addLabel(mesh, text, bg) {   // 다른 학생 카트 위에 띄우는 이름표 (팀전이면 팀 색)
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; var x = cv.getContext('2d');
+  x.fillStyle = bg || 'rgba(0,0,0,.55)'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = 'bold 36px sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 34);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false }));
+  sp.scale.set(6, 1.5, 1); sp.position.y = 4; mesh.add(sp); mesh.userData.label = sp;
+}
+// 카트 모양(색, 캐릭터, 팀)이 바뀌었을 때만 다시 만듭니다. 팀전이면 차체가 팀 색이 됩니다.
+var room = null;
+function teamOf(id) { var i = room && room.team ? room.grid.indexOf(id) : -1; return i < 0 ? -1 : i % 2; }
+function applyLook(k, c, ch) {
+  var team = teamOf(k.id), key = c + '/' + ch + '/' + team;
+  k.team = team; if (k.look === key) return; k.look = key;
+  if (k.mesh) scene.remove(k.mesh);
+  k.mesh = makeKartMesh(team < 0 ? COLORS[c] || COLORS[0] : TEAM[team].color, ch);
+  if (k.remote) addLabel(k.mesh, k.name, team < 0 ? null : TEAM[team].css);
+}
+var myColor = +LS.getItem('kartColor') || 0, myChar = +LS.getItem('kartChar') || 0;
+var player = { name: '나', isPlayer: true, max: MAXSPD };
+var karts = [player];   // 나 + 다른 학생들(서버에서 받은 위치로 그리는 카트)
+
+// ---------- 아이템 상자, 발사체, 함정 ----------
+var qTex = (function () {
+  var cv = document.createElement('canvas'); cv.width = cv.height = 64; var x = cv.getContext('2d');
+  var gr = x.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#ffe14d'); gr.addColorStop(0.5, '#ff7ac8'); gr.addColorStop(1, '#5ad1ff');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64); x.fillStyle = '#fff'; x.font = 'bold 48px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('?', 32, 35); return new THREE.CanvasTexture(cv);
+})();
+var shots = [], traps = [];
+var shotGeo = new THREE.SphereGeometry(0.9, 12, 10), shotMat = new THREE.MeshLambertMaterial({ color: 0x2f8bff });
+var trapGeo = new THREE.SphereGeometry(1.3, 12, 8), trapMat = new THREE.MeshLambertMaterial({ color: 0xc04bd8 });
+
+// ---------- 효과음 (파일 없이 브라우저에서 직접 만든 소리) ----------
+var AC = null, engine = null, muted = LS.getItem('kartMute') === '1';
+function audioOn() {
+  var Ctx = window.AudioContext || window.webkitAudioContext; if (AC || !Ctx) return;
+  AC = new Ctx(); var o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sawtooth'; g.gain.value = 0; o.connect(g); g.connect(AC.destination); o.start(); engine = { o: o, g: g };
+}
+var SFX = { count: [440, 440, 0.15], go: [880, 880, 0.4], item: [500, 1200, 0.2], use: [900, 400, 0.15],
+  boost: [200, 900, 0.5, 'sawtooth'], hit: [600, 80, 0.5, 'sawtooth'], finish: [660, 1320, 0.8, 'triangle'] };
+function sfx(name) {
+  if (!AC || muted) return;
+  var s = SFX[name], o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+  o.type = s[3] || 'square'; o.frequency.setValueAtTime(s[0], t); o.frequency.exponentialRampToValueAtTime(s[1], t + s[2]);
+  g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + s[2]);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + s[2]);
+}
+$('mute').textContent = muted ? '🔇' : '🔊';
+$('mute').addEventListener('click', function () {
+  muted = !muted; LS.setItem('kartMute', muted ? '1' : '0'); $('mute').textContent = muted ? '🔇' : '🔊';
+});
+
+function useItem(k) {
+  var it = k.item; if (!it) return; k.item = null; if (k.isPlayer) sfx(it.id === 'boost' ? 'boost' : 'use');
+  if (it.id === 'boost') k.boostT = 2.2;
+  else if (it.id === 'shield') k.shieldT = 8;
+  else if (it.id === 'balloon') {
+    var m = new THREE.Mesh(shotGeo, shotMat); scene.add(m);
+    shots.push({ s: k.idx + 2, lat: k.lat, owner: k, t: 3.5, mesh: m });
+  } else {
+    var j = new THREE.Mesh(trapGeo, trapMat); j.scale.y = 0.45;
+    j.position.set(k.x - Math.sin(k.h) * 4, 0.5, k.z - Math.cos(k.h) * 4); scene.add(j);
+    var tr = { id: myId + '_' + (trapSeq++), mesh: j, t: 40, arm: 0.5, age: 0 };
+    traps.push(tr); out.tr.push({ id: tr.id, x: j.position.x, z: j.position.z });
+  }
+}
+function hit(k) {
+  if (k.remote) { out.hits.push(k.id); return; }   // 다른 학생은 서버를 거쳐 그 학생 화면에서 맞습니다
+  if (k.shieldT > 0) { k.shieldT = 0; return; }
+  if (k.spinT <= 0) { k.spinT = 1.3; k.boostT = 0; k.charge = 0; if (k.isPlayer) sfx('hit'); }
+}
+function near(k, x, z, r) { var dx = k.x - x, dz = k.z - z; return dx * dx + dz * dz < r * r; }
+
+// ---------- 주행 ----------
+function locate(k) {
+  var best = k.idx, bd = 1e9;
+  for (var d = -12; d <= 12; d++) {
+    var j = (k.idx + d + N) % N, dx = k.x - P[j].x, dz = k.z - P[j].z, dd = dx * dx + dz * dz;
+    if (dd < bd) { bd = dd; best = j; }
+  }
+  if (k.idx > N * 0.75 && best < N * 0.25) k.lap++;
+  else if (k.idx < N * 0.25 && best > N * 0.75) k.lap--;
+  k.idx = best;
+  k.lat = (k.x - P[best].x) * NR[best].x + (k.z - P[best].z) * NR[best].z;
+}
+function drive(k, steer, gas, dt) {
+  var max = k.max * (k.band || 1) * (Math.abs(k.lat) > HALF + 1 ? 0.45 : 1);
+  // 드리프트: 더 날카롭게 돌면서 게이지를 채우고, 떼는 순간 채운 만큼 부스터
+  var drifting = k.drift && steer !== 0 && k.speed > 22 && k.spinT <= 0;
+  if (drifting) { k.charge = Math.min(1.6, k.charge + dt * 0.55); max *= 0.93; }
+  else { if (k.charge > 0.5) { k.boostT = Math.max(k.boostT, k.charge); sfx('boost'); } k.charge = 0; }
+  k.slide += ((drifting ? steer * 0.5 : 0) - k.slide) * Math.min(1, 8 * dt);
+  if (k.boostT > 0) { k.boostT -= dt; max = k.max * 1.5; k.speed += 60 * dt; }
+  if (k.shieldT > 0) k.shieldT -= dt;
+  if (k.spinT > 0) { k.spinT -= dt; k.speed *= Math.pow(0.08, dt); k.spin += dt * 14; gas = 0; steer = 0; } else k.spin = 0;
+  if (gas > 0) k.speed += 34 * dt;
+  else if (gas < 0) k.speed -= 55 * dt;
+  else k.speed -= Math.sign(k.speed) * Math.min(Math.abs(k.speed), 12 * dt);
+  if (k.speed > max) k.speed = Math.max(max, k.speed - 160 * dt);
+  if (k.speed < -15) k.speed = -15;
+  k.h += steer * 1.9 * (drifting ? 1.3 : 1) * dt * Math.max(-1, Math.min(1, k.speed / 18));
+  k.x += Math.sin(k.h) * k.speed * dt; k.z += Math.cos(k.h) * k.speed * dt;
+  locate(k);
+  if (Math.abs(k.lat) > WALL) {           // 울타리 밖으로 못 나가게
+    var over = k.lat - Math.sign(k.lat) * WALL;
+    k.x -= NR[k.idx].x * over; k.z -= NR[k.idx].z * over; k.lat -= over; k.speed *= Math.max(0, 1 - 3 * dt);
+  }
+}
+function autopilot(k) {
+  var tp = at(k.idx + 7, k.aim);
+  var diff = Math.atan2(tp.x - k.x, tp.z - k.z) - k.h;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  return { steer: Math.max(-1, Math.min(1, diff * 3)), gas: Math.abs(diff) > 0.7 && k.speed > 15 ? 0 : 1 };   // 느릴 때는 계속 밟아야 방향을 틀 수 있음
+}
+function progress(k) { return k.lap * N + k.idx; }
+
+// ---------- 입력 ----------
+var keys = {}, touch = { L: 0, R: 0, B: 0, S: 0 }, touchMode = false;
+var KEYMAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D', ShiftLeft: 'S', ShiftRight: 'S' };
+window.addEventListener('keydown', function (e) {
+  if (e.target.tagName === 'INPUT') { if (e.code === 'Enter') $('go').click(); return; }
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = 1; touchMode = false; e.preventDefault(); }
+  if (e.code === 'Space') { if (state === 'race' && !e.repeat) useItem(player); e.preventDefault(); }
+});
+window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = 0; });
+[['bL', 'L'], ['bR', 'R'], ['bB', 'B'], ['bD', 'S']].forEach(function (b) {
+  var el = $(b[0]);
+  function set(v) { return function (e) { e.preventDefault(); touch[b[1]] = v; touchMode = true; el.classList.toggle('on', !!v); }; }
+  el.addEventListener('pointerdown', set(1));
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, set(0)); });
+});
+$('bI').addEventListener('pointerdown', function (e) { e.preventDefault(); touchMode = true; if (state === 'race') useItem(player); });
+if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.body.classList.add('touch');
+document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+// ---------- 경기 진행 ----------
+var state = 'menu', raceT = 0, countT = 0, doneT = 0, G = { auto: false }, gasAt = 0, lastCount = 0, wrongT = 0;
+function place(k, n) {   // 그리드 n번 자리에 세우기 (한 줄에 3대)
+  var i = N - 5 - Math.floor(n / 3) * 4, p = at(i, [-6, 0, 6][n % 3]);
+  k.x = p.x; k.z = p.z; k.h = Math.atan2(T[i].x, T[i].z); k.idx = i; k.speed = 0; k.lat = 0;
+  k.item = null; k.itemDelay = 0; k.boostT = k.spinT = k.shieldT = k.spin = k.charge = k.slide = 0; k.drift = false; k.band = 1;
+  k.aim = (Math.random() - 0.5) * 6;   // AI가 달리는 좌우 위치 (가장자리 장애물을 피하도록 가운데 쪽) k.finished = false; k.finishT = 0;
+  locate(k); k.lap = -1;
+}
+function resetRace(slot) {
+  shots.concat(traps).forEach(function (o) { scene.remove(o.mesh); }); shots.length = traps.length = 0;
+  boxes.forEach(function (b) { b.cool = 0; });
+  var n = slot == null ? Math.floor(Math.random() * (soloMode ? 6 : 9)) : slot;
+  place(player, n);
+  ais.forEach(function (k, i) { place(k, i < n ? i : i + 1); });   // AI는 내 자리를 뺀 나머지 자리
+  gasAt = wrongT = 0;
+  raceT = 0; countT = 3.99; state = 'count'; camInit = false; $('result').classList.add('hidden');
+}
+// ---------- 혼자 연습: AI 카트 5대 ----------
+var soloMode = false, ais = [];
+function startSolo() {
+  endSolo(); soloMode = true;
+  ['번개', '모모', '두리', '초코', '별이'].forEach(function (name, i) {
+    var k = { name: name, ai: true, max: 50 + i * 1.6 };
+    applyLook(k, (myColor + 1 + i) % COLORS.length, (myChar + 1 + i) % CHARS.length); addLabel(k.mesh, name);
+    ais.push(k);
+  });
+  Object.keys(remotes).forEach(function (id) { remotes[id].mesh.visible = false; });   // 연습 중에는 다른 학생을 숨김
+  karts = [player].concat(ais);
+  resetRace();
+}
+function endSolo() {
+  ais.forEach(function (k) { scene.remove(k.mesh); }); ais = []; soloMode = false;
+  if (typeof syncGhosts === 'function' && room) syncGhosts(lastPlayers); else karts = [player];
+}
+function fmt(ms) {
+  var s = ms / 1000, m = Math.floor(s / 60); s -= m * 60;
+  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2);
+}
+function standings() {
+  return karts.slice().sort(function (a, b) {
+    if (a.finished && b.finished) return a.finishT - b.finishT;
+    if (a.finished !== b.finished) return a.finished ? -1 : 1;
+    return progress(b) - progress(a);
+  });
+}
+
+function update(dt) {
+  if (state === 'count') {
+    countT -= dt; $('msg').textContent = countT > 1 ? Math.floor(countT) : '출발!';
+    if (Math.floor(countT) !== lastCount) { lastCount = Math.floor(countT); sfx(lastCount ? 'count' : 'go'); }
+    // 스타트 부스터: 출발 직전 0.45초 안에 누르기 시작했으면 성공 (미리 누르고 있으면 실패)
+    if (!(keys.U || touch.S)) gasAt = 0; else if (!gasAt) gasAt = countT;
+    if (countT <= 1) {
+      state = 'race';
+      if (gasAt && gasAt < 1.45) { player.boostT = 1.3; $('msg').textContent = '스타트 부스터!'; sfx('boost'); }
+    }
+  }
+  if (state === 'race' || state === 'done') {
+    if (countT > 0) { countT -= dt; if (countT <= 0) $('msg').textContent = ''; }
+    raceT += dt;
+    var k = player, inp = !k.finished && !G.auto
+      ? { steer: (keys.L || touch.L ? 1 : 0) - (keys.R || touch.R ? 1 : 0), gas: keys.D || touch.B ? -1 : (keys.U || touchMode ? 1 : 0) }
+      : autopilot(k);
+    k.drift = !k.finished && !G.auto && !!(keys.S || touch.S);
+    var facing = Math.sin(k.h) * T[k.idx].x + Math.cos(k.h) * T[k.idx].z;
+    wrongT = facing < -0.3 && k.speed > 5 && !k.finished ? wrongT + dt : 0;
+    $('warn').textContent = wrongT > 0.8 ? '⚠ 반대 방향이에요!' : '';
+    drive(k, inp.steer, inp.gas, dt);
+    // 다른 학생과 부딪히면 내 카트만 살짝 밀려납니다 (상대 위치가 1~2초 늦은 예측값이라 약하게)
+    if (inRound !== -1 && state === 'race') karts.forEach(function (g) {
+      if (!g.remote || g.finished) return;
+      var dx = k.x - g.x, dz = k.z - g.z, d = Math.sqrt(dx * dx + dz * dz);
+      if (d < 2.6 && d > 0.01) { var push = (2.6 - d) / d * 0.5; k.x += dx * push; k.z += dz * push; k.speed *= Math.max(0, 1 - 0.8 * dt); }
+    });
+    if (!k.finished && k.lap >= LAPS) { k.finished = true; k.finishT = raceT; state = 'done'; doneT = 1.5; $('msg').textContent = '완주!'; sfx('finish'); }
+    ais.forEach(function (a) {
+      var ai = autopilot(a), gap = progress(a) - progress(player);
+      a.band = gap > 50 ? 0.9 : gap < -50 ? 1.1 : 1;        // 너무 벌어지지 않게 살짝 조절
+      if (a.item && (a.itemDelay -= dt) <= 0) useItem(a);
+      drive(a, ai.steer, ai.gas, dt);
+      if (!a.finished && a.lap >= LAPS) { a.finished = true; a.finishT = raceT; }
+    });
+    var local = [player].concat(ais);
+    for (var a1 = 0; a1 < local.length; a1++) for (var b1 = a1 + 1; b1 < local.length; b1++) {   // AI와는 정확히 부딪힘
+      var A = local[a1], B = local[b1], ex = B.x - A.x, ez = B.z - A.z, e = Math.sqrt(ex * ex + ez * ez);
+      if (e < 2.8 && e > 0.001) { var ps = (2.8 - e) / 2 / e; A.x -= ex * ps; A.z -= ez * ps; B.x += ex * ps; B.z += ez * ps; }
+    }
+    local.forEach(function (c) {
+      pads.forEach(function (pd) {
+        if ((c.idx - pd.i + N) % N < 4 && Math.abs(c.lat - pd.lat) < 3.8 && c.boostT < 0.9) { c.boostT = 1; if (c.isPlayer) sfx('boost'); }
+      });
+      obstacles.forEach(function (o) {
+        var ox = c.x - o.x, oz = c.z - o.z, od = Math.sqrt(ox * ox + oz * oz);
+        if (od < 2.4 && od > 0.01) {   // 부딪히면 밀려나고 속도가 뚝 떨어짐
+          c.x += ox / od * (2.4 - od); c.z += oz / od * (2.4 - od);
+          if (c.speed > 18) { c.speed = 18; c.boostT = 0; if (c.isPlayer) sfx('hit'); }
+        }
+      });
+    });
+    boxes.forEach(function (bx) {
+      if (bx.cool > 0) { bx.cool -= dt; return; }
+      local.forEach(function (c) {
+        if (bx.cool <= 0 && near(c, bx.x, bx.z, 2.8)) {
+          bx.cool = 3;
+          if (!c.item) { c.item = ITEMS[Math.floor(Math.random() * ITEMS.length)]; c.itemDelay = 1 + Math.random() * 3; if (c.isPlayer) sfx('item'); }
+        }
+      });
+    });
+    for (var i = shots.length - 1; i >= 0; i--) {
+      var s = shots[i]; s.s += 120 * dt / SEG; s.t -= dt;
+      var f = s.s - Math.floor(s.s), p = at(Math.floor(s.s), s.lat).lerp(at(Math.floor(s.s) + 1, s.lat), f);
+      s.mesh.position.set(p.x, 1, p.z);
+      var target = karts.filter(function (k) { return k !== s.owner && !(player.team >= 0 && k.team === player.team) && near(k, p.x, p.z, 3.4); })[0];
+      if (target) hit(target);
+      if (target || s.t <= 0) { scene.remove(s.mesh); shots.splice(i, 1); }
+    }
+    for (i = traps.length - 1; i >= 0; i--) {
+      var tr = traps[i]; tr.t -= dt; tr.arm -= dt; tr.age += dt;
+      var got = tr.arm <= 0 && local.filter(function (c) { return near(c, tr.mesh.position.x, tr.mesh.position.z, 2.6); })[0];
+      if (got) { hit(got); out.gone.push(tr.id); goneIds[tr.id] = 1; }
+      if (got || tr.t <= 0) { scene.remove(tr.mesh); traps.splice(i, 1); }
+    }
+    if (state === 'done' && doneT > 0 && (doneT -= dt) <= 0) showResult();
+  }
+}
+
+// ---------- 그리기 ----------
+var camPos = new THREE.Vector3(), camInit = false, clockT = 0;
+var mapCtx = $('map').getContext('2d');
+for (var di = 0; di < 24; di++) $('dashBar').appendChild(document.createElement('i'));
+for (di = 0; di < 8; di++) $('dashDrift').appendChild(document.createElement('i'));
+var focus = player;   // 관리자 화면에서는 고른 학생으로 바뀝니다
+function draw(dt) {
+  clockT += dt;
+  karts.forEach(function (k) {
+    k.mesh.position.set(k.x, 0, k.z); k.mesh.rotation.y = k.h + k.spin + (k.slide || 0);
+    k.mesh.userData.flame.visible = k.boostT > 0; k.mesh.userData.bubble.visible = k.shieldT > 0;
+    if (k.mesh.userData.label) k.mesh.userData.label.visible = Math.abs(k.x - camPos.x) + Math.abs(k.z - camPos.z) > 9;   // 카메라 바로 앞에서는 이름표가 화면을 가려서 숨김
+  });
+  if (spinner) spinner.rotation.z += dt * 0.15;
+  var fc = focus || player;
+  sun.target.position.set(fc.x, 0, fc.z); sun.position.set(fc.x + SUN_DIR.x * 200, SUN_DIR.y * 200, fc.z + SUN_DIR.z * 200);
+  boxes.forEach(function (b) { b.mesh.visible = b.cool <= 0; b.mesh.rotation.y = clockT * 1.5; b.mesh.rotation.x = clockT; });
+  var f = focus || { x: P[0].x - T[0].x * 40, z: P[0].z - T[0].z * 40, h: Math.atan2(T[0].x, T[0].z), boostT: 0 };
+  var fx = Math.sin(f.h), fz = Math.cos(f.h);
+  var want = new THREE.Vector3(f.x - fx * 9.5, 4.8, f.z - fz * 9.5);
+  if (!camInit) { camPos.copy(want); camInit = true; } else camPos.lerp(want, 1 - Math.exp(-7 * dt));
+  camera.position.copy(camPos); camera.lookAt(f.x + fx * 6, 1.6, f.z + fz * 6);
+  var fov = f.boostT > 0 ? 84 : 70; if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, 6 * dt); camera.updateProjectionMatrix(); }
+  dome.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(SUN_DIR, 600);
+  renderer.render(scene, camera);
+
+  if (!adminMode) {
+  var rank = standings().indexOf(player) + 1;
+  $('rank').textContent = rank + '등';
+  $('lap').textContent = '바퀴 ' + Math.min(LAPS, Math.max(1, player.lap + 1)) + ' / ' + LAPS;
+  // 계기판: 속도, 기어, 드리프트 게이지(세로), 경기 진행 막대(부스터 중에는 주황)
+  var kmh = Math.round(Math.abs(player.speed) * 2);
+  $('dashSpd').textContent = kmh;
+  $('dashGear').textContent = player.speed < -1 ? 'R' : Math.min(6, 1 + Math.floor(kmh / 25));
+  var prog = Math.max(0, Math.min(1, (player.lap * N + player.idx) / (LAPS * N)));
+  [].forEach.call($('dashBar').children, function (el, i) { el.className = i < Math.round(prog * 24) ? 'on' : ''; });
+  $('dashBar').className = player.boostT > 0 ? 'boost' : '';
+  [].forEach.call($('dashDrift').children, function (el, i) { el.className = i < Math.round(player.charge / 1.6 * 8) ? 'on' : ''; });
+  $('dashDrift').className = player.charge > 0.5 ? 'ready' : '';
+  if (engine) {
+    engine.g.gain.value = muted || (state !== 'race' && state !== 'done') ? 0 : 0.02;
+    engine.o.frequency.value = 50 + Math.abs(player.speed) * 2.5;
+  }
+  $('time').textContent = fmt((player.finished ? player.finishT : raceT) * 1000);
+  $('slot').textContent = player.item ? player.item.icon : '';
+  $('slotName').textContent = player.item ? player.item.name : '';
+  }
+
+  var ts = room && room.team && room.phase === 'race' ? teamScores() : null;
+  $('teamHud').innerHTML = ts ? '<span style="color:' + TEAM[0].css + '">빨강 ' + ts[0] + '</span> : <span style="color:' + TEAM[1].css + '">' + ts[1] + ' 파랑</span>' : '';
+  mapCtx.clearRect(0, 0, 150, 150); mapCtx.strokeStyle = '#fff'; mapCtx.lineWidth = 4; mapCtx.beginPath();
+  for (var i = 0; i <= N; i += 4) { var q = mapPts(P[i % N].x, P[i % N].z); if (i) mapCtx.lineTo(q[0], q[1]); else mapCtx.moveTo(q[0], q[1]); }
+  mapCtx.stroke();
+  karts.forEach(function (k) {
+    var q = mapPts(k.x, k.z); mapCtx.fillStyle = k === focus ? '#e8452c' : '#223';
+    mapCtx.beginPath(); mapCtx.arc(q[0], q[1], k === focus ? 6 : 4, 0, 7); mapCtx.fill();
+  });
+}
+var last = performance.now();
+function frame(now) {
+  var dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!adminMode) update(dt);
+  ghostFrame(dt);
+  draw(dt); requestAnimationFrame(frame);
+}
+
+// ---------- 기록판 ----------
+var server = window.google && google.script && google.script.run;
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function showBoard(list) {
+  $('resBoard').innerHTML = list.length ? list.map(function (r, i) {
+    return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + fmt(r.ms) + '</td></tr>';
+  }).join('') : '<tr><td>아직 기록이 없어요.</td></tr>';
+}
+// 팀 점수: 완주한 순서대로 (전체 인원 - 등수 + 1)점씩 자기 팀에 더합니다.
+function teamScores() {
+  var st = standings(), s = [0, 0];
+  st.forEach(function (k, i) { if (k.finished && k.team >= 0) s[k.team] += st.length - i; });
+  return s;
+}
+function renderRace() {
+  var ts = room && room.team ? teamScores() : null;
+  $('resTeam').innerHTML = ts ? '<b>팀 점수</b> <span style="color:' + TEAM[0].css + '">빨강 ' + ts[0] + '</span> : <span style="color:' + TEAM[1].css + '">' + ts[1] + ' 파랑</span>' +
+    (player.team >= 0 ? ' (나는 ' + TEAM[player.team].name + '팀)' : '') : '';
+  $('resBoardTitle').textContent = '🏆 ' + TRACKS[trackNo].name + ' 최고 기록 TOP 10';
+  var st = standings(), rank = st.indexOf(player) + 1;
+  $('resTitle').textContent = rank === 1 ? '🏆 1등! 우승!' : rank + '등으로 완주!';
+  $('resRace').innerHTML = st.map(function (k, i) {
+    return '<tr class="' + (k.isPlayer ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(k.name) + '</td><td>' +
+      (k.finished ? fmt(k.finishT * 1000) : '달리는 중') + '</td></tr>';
+  }).join('');
+}
+function showResult() {
+  renderRace();
+  $('result').classList.remove('hidden'); $('msg').textContent = '';
+  var ms = Math.round(player.finishT * 1000);
+  if (soloMode) $('resBoard').innerHTML = '<tr><td>연습 기록은 저장되지 않아요.</td></tr>';
+  else if (server) {
+    $('resBoard').innerHTML = '<tr><td>불러오는 중…</td></tr>';
+    server.withSuccessHandler(showBoard).withFailureHandler(function () {
+      $('resBoard').innerHTML = '<tr><td>기록판에 연결하지 못했어요.</td></tr>';
+    }).submitScore(player.name, ms, trackNo);
+  } else {   // 앱스 스크립트 밖(미리보기)에서는 이 기기에만 저장
+    var list = JSON.parse(LS.getItem('kartScores' + trackNo) || '[]');
+    list.push({ name: player.name, ms: ms }); list.sort(function (a, b) { return a.ms - b.ms; }); list = list.slice(0, 10);
+    LS.setItem('kartScores' + trackNo, JSON.stringify(list)); showBoard(list);
+  }
+}
+
+// ---------- 다른 학생 카트 (서버에서 받은 위치로 그림) ----------
+var remotes = {}, lastPlayers = [], adminMode = false, busy = false, clockOff = 0;
+var myId = SS.getItem('kartId') || Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+SS.setItem('kartId', myId);
+var out = { tr: [], gone: [], hits: [] }, trapSeq = 0, goneIds = {};   // 서버로 보낼 것: 새 젤리, 밟은 젤리, 맞힌 학생
+function syncGhosts(players) {
+  var seen = {}; lastPlayers = players;
+  players.forEach(function (p) {
+    if (p.id === myId) return;
+    var k = remotes[p.id];
+    if (!k) k = remotes[p.id] = { id: p.id, name: p.name, remote: true, x: p.x, z: p.z, h: p.h, spin: 0 };
+    applyLook(k, p.c, p.ch); k.mesh.visible = !soloMode;
+    k.t = p; k.at = performance.now(); k.boostT = p.b; k.shieldT = p.s; seen[p.id] = 1;
+    k.lap = p.lap; k.idx = p.idx; k.finished = p.fin > 0; k.finishT = p.fin / 1000;
+  });
+  Object.keys(remotes).forEach(function (id) {
+    if (!seen[id]) { scene.remove(remotes[id].mesh); if (focus === remotes[id]) focus = null; delete remotes[id]; }
+  });
+  karts = adminMode ? [] : [player];
+  karts = karts.concat(soloMode ? ais : Object.keys(remotes).map(function (id) { return remotes[id]; }));
+}
+function ghostFrame(dt) {
+  // 위치는 1~2초마다 오므로, 마지막 속도로 트랙을 따라 조금 앞을 예측해서 부드럽게 움직입니다.
+  karts.forEach(function (k) {
+    if (!k.remote) return;
+    var p = k.t, ahead = Math.min(2, (performance.now() - k.at) / 1000 + 0.5) * p.v, a = 1 - Math.exp(-4 * dt);
+    var i = Math.round(p.idx) % N, j = (i + Math.round(ahead / SEG) + N) % N;
+    var lat = (p.x - P[i].x) * NR[i].x + (p.z - P[i].z) * NR[i].z, q = at(j, lat);
+    if (Math.abs(q.x - k.x) + Math.abs(q.z - k.z) > 60) a = 1;   // 너무 멀어졌으면 한 번에 옮김
+    k.x += (q.x - k.x) * a; k.z += (q.z - k.z) * a;
+    var dh = p.h + Math.atan2(T[j].x, T[j].z) - Math.atan2(T[i].x, T[i].z) - k.h; k.h += Math.atan2(Math.sin(dh), Math.cos(dh)) * a;
+    k.spin = p.sp ? k.spin + dt * 14 : 0;
+  });
+}
+function syncTraps(list) {   // 다른 학생이 놓은 젤리를 내 화면에도 놓고, 사라진 것은 치웁니다
+  var onServer = {};
+  list.forEach(function (s) {
+    onServer[s.id] = 1;
+    if (goneIds[s.id] || traps.some(function (t) { return t.id === s.id; })) return;
+    var j = new THREE.Mesh(trapGeo, trapMat); j.scale.y = 0.45; j.position.set(s.x, 0.5, s.z); scene.add(j);
+    traps.push({ id: s.id, mesh: j, t: 40, arm: 0, age: 9 });
+  });
+  for (var i = traps.length - 1; i >= 0; i--)
+    if (!onServer[traps[i].id] && traps[i].age > 5) { scene.remove(traps[i].mesh); traps.splice(i, 1); }
+}
+
+// ---------- 대기실 / 동시 출발 (학생) ----------
+var ping = 0, inRound = -1, seenRound = -1, myEp = null, netTimer = 0;
+function showLobby() {
+  endSolo(); resetRace(); state = 'lobby'; $('msg').textContent = '';
+  $('lobbyMsg').textContent = '선생님이 시작하기를 기다리고 있어요.';
+  $('lobby').classList.remove('hidden');
+}
+function onRoom(r) {
+  room = r; applyLook(player, myColor, myChar);
+  if (room.track !== trackNo) { loadTrack(room.track); if (inRound === -1) showLobby(); }
+  if (room.phase === 'lobby') {
+    if (inRound !== -1) { inRound = -1; showLobby(); }
+  } else if (room.round !== seenRound) {
+    var left = (room.startAt - (Date.now() + clockOff)) / 1000;   // 출발까지 남은 초 (서버 시계 기준)
+    if (left > -2) {
+      seenRound = inRound = room.round; endSolo();
+      var slot = room.grid.indexOf(myId);   // 선생님이 시작할 때 서버가 무작위로 섞은 출발 순서
+      resetRace(slot < 0 ? room.grid.length + Math.floor(Math.random() * 3) : slot);
+      countT = Math.max(1.01, left + 1); $('lobby').classList.add('hidden');
+    } else if (state === 'lobby') $('lobbyMsg').textContent = '지금은 경기가 진행 중이에요. 다음 경기를 기다려 주세요.';
+  }
+}
+function netTick() {
+  if (busy) return; busy = true; var t0 = Date.now(), sent = out; out = { tr: [], gone: [], hits: [] };
+  if (soloMode) sent = out;   // 혼자 연습 중의 젤리는 다른 학생에게 보내지 않음
+  server.withSuccessHandler(function (r) {
+    busy = false;
+    if (r.kicked) {   // 선생님이 접속 초기화를 누름: 이름 입력 화면으로
+      clearInterval(netTimer); netTimer = 0; endSolo(); myEp = null; inRound = -1; syncGhosts([]); resetRace(); state = 'menu'; $('msg').textContent = '';
+      $('lobby').classList.add('hidden'); $('menu').classList.remove('hidden'); return;
+    }
+    var rtt = Date.now() - t0; ping = ping ? ping * 0.7 + rtt * 0.3 : rtt;   // 최근 값 위주 평균
+    $('ping').textContent = '핑 ' + Math.round(ping) + 'ms';
+    myEp = r.room.ep; clockOff = r.now - (t0 + Date.now()) / 2;
+    room = r.room; syncGhosts(r.players); if (!soloMode) { syncTraps(r.traps); if (r.hit) hit(player); }
+    onRoom(r.room);
+    if (!$('result').classList.contains('hidden')) renderRace();
+  }).withFailureHandler(function () { busy = false; }).poll(myId, {
+    ep: myEp, name: player.name, x: player.x, z: player.z, h: player.h, v: player.speed, lap: player.lap, idx: player.idx,
+    fin: player.finished && !soloMode ? player.finishT * 1000 : 0, b: player.boostT > 0, s: player.shieldT > 0, sp: player.spinT > 0,
+    tr: sent.tr, gone: sent.gone, hits: sent.hits, ping: ping, c: myColor, ch: myChar
+  });
+}
+
+player.id = myId; applyLook(player, myColor, myChar);
+function picker(el, items, get, set) {
+  items.forEach(function (it, i) {
+    var d = document.createElement('div');
+    if (typeof it === 'number') d.style.background = '#' + ('00000' + it.toString(16)).slice(-6); else d.textContent = it;
+    d.addEventListener('click', function () { set(i); applyLook(player, myColor, myChar); paint(); });
+    $(el).appendChild(d);
+  });
+  function paint() { [].forEach.call($(el).children, function (d, i) { d.classList.toggle('on', i === get()); }); }
+  paint();
+}
+picker('pickColor', COLORS, function () { return myColor; }, function (i) { myColor = i; LS.setItem('kartColor', i); });
+picker('pickChar', CHARS, function () { return myChar; }, function (i) { myChar = i; LS.setItem('kartChar', i); });
+$('name').value = LS.getItem('kartName') || '';
+$('go').addEventListener('click', function () {
+  audioOn();
+  player.name = $('name').value.trim().slice(0, 12) || '나';
+  LS.setItem('kartName', player.name);
+  $('menu').classList.add('hidden'); $('name').blur();
+  if (server) { showLobby(); netTick(); netTimer = setInterval(netTick, 1500); } else soloFromMenu();
+});
+
+$('again').addEventListener('click', function () {   // 결과 화면의 '돌아가기'
+  if (netTimer) showLobby();
+  else { endSolo(); resetRace(0); state = 'menu'; $('msg').textContent = ''; $('menu').classList.remove('hidden'); }
+});
+function soloFromMenu() {
+  audioOn(); player.name = $('name').value.trim().slice(0, 12) || '나';
+  LS.setItem('kartName', player.name); $('menu').classList.add('hidden'); $('name').blur();
+  loadTrack(+$('trackSel').value); startSolo();
+}
+$('solo').addEventListener('click', soloFromMenu);
+$('qSel').value = LS.getItem('kartQ') === '0' ? '0' : '1'; setQuality($('qSel').value === '1');
+$('qSel').addEventListener('change', function () { LS.setItem('kartQ', $('qSel').value); setQuality($('qSel').value === '1'); });
+TRACKS.forEach(function (t, i) { var o = document.createElement('option'); o.value = i; o.textContent = t.name; $('trackSel').appendChild(o); });
+$('toAdmin').addEventListener('click', function () { startAdmin(); $('pw').focus(); });
+if (!server) { $('toAdmin').classList.add('hidden'); $('go').classList.add('hidden'); }
+$('practice').addEventListener('click', function () { $('lobby').classList.add('hidden'); startSolo(); });
+
+// ---------- 관리자 화면 (시작 버튼 + 관전) ----------
+var adminPw = '', lastSetAt = 0;
+function startAdmin() {
+  adminMode = true; document.body.classList.add('admin'); document.body.classList.remove('touch');
+  $('menu').classList.add('hidden'); $('admin').classList.remove('hidden'); $('msg').textContent = '';
+  scene.remove(player.mesh); karts = []; focus = null;
+  TRACKS.forEach(function (t, i) { var o = document.createElement('option'); o.value = i; o.textContent = t.name; $('aTrack').appendChild(o); });
+  function sendSet() { lastSetAt = Date.now(); server.withSuccessHandler(adminTick).withFailureHandler(fail).adminSet(adminPw, +$('aTrack').value, $('aTeam').checked); }
+  $('aTrack').addEventListener('change', sendSet); $('aTeam').addEventListener('change', sendSet);
+  function fail(e) { $('pwErr').textContent = (e && e.message) || '연결 오류'; }
+  function call(fn) { server.withSuccessHandler(adminTick).withFailureHandler(fail)[fn](adminPw); }
+  function adminTick() {
+    if (busy) return; busy = true;
+    server.withSuccessHandler(function (r) {
+      busy = false; $('aLogin').classList.add('hidden'); $('aMain').classList.remove('hidden'); onAdminState(r);
+    }).withFailureHandler(function (e) { busy = false; fail(e); }).adminState(adminPw);
+  }
+  $('pwOk').addEventListener('click', function () { adminPw = $('pw').value; $('pwErr').textContent = ''; adminTick(); });
+  $('pw').addEventListener('keydown', function (e) { if (e.code === 'Enter') $('pwOk').click(); });
+  $('aStart').addEventListener('click', function () { call('adminStart'); });
+  $('aLobby').addEventListener('click', function () { call('adminLobby'); });
+  $('aClear').addEventListener('click', function () { call('adminClear'); });
+  $('aList').addEventListener('pointerdown', function (e) {
+    var tr = e.target.closest('tr'); if (tr && remotes[tr.dataset.id]) { focus = remotes[tr.dataset.id]; camInit = false; renderAdminList(); }
+  });
+  setInterval(function () { if (adminPw) adminTick(); }, 1000);
+}
+function onAdminState(r) {
+  room = r.room; clockOff = r.now - Date.now();
+  loadTrack(room.track);
+  // 방금 바꾼 직후에는 서버의 옛 값이 늦게 도착해 선택을 되돌리지 않도록 잠시 기다립니다
+  if (Date.now() - lastSetAt > 3000) { $('aTrack').value = room.track; $('aTeam').checked = room.team; }
+  syncGhosts(r.players);
+  if (!focus && karts.length) { focus = standings()[0]; camInit = false; }
+  renderAdminList();
+}
+function renderAdminList() {
+  var racing = room.phase === 'race', left = Math.ceil((room.startAt - (Date.now() + clockOff)) / 1000);
+  $('aState').innerHTML = '<b>' + (racing ? (left > 0 ? '출발 ' + left + '초 전' : '경기 중') : '대기실') + '</b> · 접속 ' + karts.length + '명';
+  $('aStart').textContent = racing ? '새 경기 시작' : '경기 시작';
+  $('aList').innerHTML = standings().map(function (k, i) {
+    var info = k.finished ? fmt(k.t.fin) : racing ? Math.min(LAPS, Math.max(1, k.lap + 1)) + '바퀴' : '대기';
+    return '<tr data-id="' + k.id + '" class="' + (k === focus ? 'sel' : '') + '"><td>' + (racing ? i + 1 : '') + '</td><td>' + (k.team < 0 ? '' : '<span style="color:' + TEAM[k.team].css + '">●</span> ') + esc(k.name) + '</td><td>' + info + '</td><td>' + (k.t.ping || '-') + 'ms</td></tr>';
+  }).join('');
+  var pings = karts.map(function (k) { return k.t.ping; }).filter(Boolean);
+  if (pings.length) $('aState').innerHTML += '<br>핑 최소 ' + Math.min.apply(null, pings) + ' / 최대 ' + Math.max.apply(null, pings) +
+    'ms (차이 ' + (Math.max.apply(null, pings) - Math.min.apply(null, pings)) + 'ms)';
+}
+
+// 메뉴 뒤 배경용으로 카트를 출발선에 세워 둠
+loadTrack(0); resetRace(0); state = 'menu'; $('msg').textContent = '';
+window.__game = { G: G, get karts() { return karts; }, out: function () { return out; }, player: player, get state() { return state; }, useItem: useItem, ITEMS: ITEMS, loadTrack: loadTrack, get trackNo() { return trackNo; }, get room() { return room; } };
+requestAnimationFrame(frame);
+// 주소 끝에 ?admin=1 을 붙이면 관리자 화면
+if (window.google && google.script && google.script.url) google.script.url.getLocation(function (l) { if (l.parameter.admin) startAdmin(); });
+else if (/[?&]admin=/.test(location.search)) startAdmin();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# 번개 카트 그랑프리 - Render에 올리는 방법
+
+이 폴더(`render`)의 파일만 있으면 됩니다. 구글 앱스 스크립트 버전과 같은 게임이고, 대기실, 관리자 페이지, 동시 출발, 팀전, 기록판이 모두 그대로 동작합니다.
+
+| 파일 | 역할 |
+|---|---|
+| `server.js` | Render에서 도는 서버 |
+| `Code.gs` | 게임 규칙 (서버가 이 파일을 읽어서 씁니다. 지우면 안 됩니다) |
+| `Index.html` | 게임 화면 |
+| `package.json`, `render.yaml` | Render 설정 |
+
+## 1. GitHub에 올리기
+
+Render는 GitHub 저장소에서 파일을 가져갑니다.
+
+1. [github.com](https://github.com)에 로그인하고 오른쪽 위 **+** → **New repository**를 누릅니다.
+2. 이름을 정하고(예: `kart-game`) **Private**을 고른 뒤 **Create repository**를 누릅니다.
+3. 만들어진 화면에서 **uploading an existing file**을 누릅니다.
+4. 이 폴더의 파일 5개(`server.js`, `Code.gs`, `Index.html`, `package.json`, `render.yaml`)를 끌어다 놓고 **Commit changes**를 누릅니다. 폴더째가 아니라 파일들을 올려서, 저장소 첫 화면에 `server.js`가 바로 보여야 합니다.
+
+## 2. Render에서 서비스 만들기
+
+1. [dashboard.render.com](https://dashboard.render.com)에 GitHub 계정으로 로그인합니다.
+2. **New** → **Web Service**를 누르고 방금 만든 저장소를 고릅니다. (저장소가 안 보이면 GitHub 연결 설정에서 그 저장소 접근을 허용해 주세요.)
+3. 아래처럼 입력합니다.
+   - Language: **Node**
+   - Build Command: `npm install`
+   - Start Command: `node server.js`
+   - Instance Type: **Free**
+4. **Environment Variables**에 하나를 추가합니다.
+   - Key: `ADMIN_PW`
+   - Value: 선생님만 아는 관리자 비밀번호
+5. **Deploy Web Service**를 누릅니다. 1~2분 뒤 위쪽에 `https://이름.onrender.com` 주소가 생깁니다.
+
+## 3. 사용하기
+
+- 학생: `https://이름.onrender.com`
+- 선생님(관리자): 첫 화면의 관리자 버튼을 누르거나 `https://이름.onrender.com/?admin=1`로 들어가 `ADMIN_PW`에 넣은 비밀번호를 입력합니다.
+
+## 꼭 알아 둘 점 (무료 요금제)
+
+- **수업 전에 미리 한 번 접속해 두세요.** 무료 서버는 15분 동안 아무도 안 쓰면 잠들고, 다시 깨어나는 데 1분쯤 걸립니다. ([Render 무료 요금제 안내](https://render.com/docs/free))
+- **기록판은 서버가 재시작하면 지워집니다.** 잠들었다 깨어날 때와 새로 배포할 때 초기화됩니다. 기록을 오래 남기고 싶으면 구글 앱스 스크립트 버전(구글 시트에 저장)을 쓰거나 알려 주세요.
+- 서버가 재시작하면 대기실 접속도 초기화되므로 학생들이 다시 입장하면 됩니다.
+
+## 게임을 고쳤을 때
+
+GitHub 저장소에서 바뀐 파일(보통 `Index.html`)을 같은 이름으로 다시 올리면 Render가 자동으로 새로 배포합니다.
