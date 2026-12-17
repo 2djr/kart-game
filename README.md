@@ -32,6 +32,15 @@ Render는 GitHub 저장소에서 파일을 가져갑니다.
    - Value: 선생님만 아는 관리자 비밀번호
 5. **Deploy Web Service**를 누릅니다. 1~2분 뒤 위쪽에 `https://이름.onrender.com` 주소가 생깁니다.
 
+### 더 쉬운 방법: Blueprint
+
+저장소에 `render.yaml`이 들어 있어서 설정을 직접 입력하지 않아도 됩니다.
+
+1. Render에서 **New** → **Blueprint**를 누르고 저장소를 고릅니다.
+2. Blueprint 이름을 아무거나 적습니다.
+3. `ADMIN_PW` 값을 묻는 칸에 관리자 비밀번호를 넣습니다.
+4. **Deploy Blueprint**를 누릅니다.
+
 ## 3. 사용하기
 
 - 학생: `https://이름.onrender.com`
