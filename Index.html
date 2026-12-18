@@ -436,6 +436,85 @@ function buildScenery(n, tk, world, cx, cz, half) {
       var star = new THREE.Mesh(new THREE.OctahedronGeometry(3.5), new THREE.MeshBasicMaterial({ color: 0xffe14d })); star.position.set(c.x, 50, c.z); world.add(star);
     }
   }
+  // 길가의 큰 장식물: 글자 블록 탑, 색연필, 풍선 다발 + 트랙 종류별 장식 (도로 쪽을 보고 섬)
+  var BLK = ['6', '2', '문', '산', '초', '★'];
+  function blockMat(chr, color) {
+    return MAT['blk' + chr + color] || (MAT['blk' + chr + color] = (function () {
+      var cv = document.createElement('canvas'); cv.width = cv.height = 128; var x = cv.getContext('2d'), col = '#' + ('00000' + color.toString(16)).slice(-6);
+      x.fillStyle = col; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 10; x.strokeRect(11, 11, 106, 106);
+      x.fillStyle = '#fff'; x.font = 'bold 76px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(chr, 64, 70);
+      return new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) });
+    })());
+  }
+  function blocks(k) {
+    var g = new THREE.Group(), y = 0;
+    for (var b = 0; b < 3; b++) {
+      var sz = 5 - b * 0.9; put(g, geo('bx' + sz, function () { return new THREE.BoxGeometry(sz, sz, sz); }), blockMat(BLK[(k + b) % BLK.length], COLORS[(k * 3 + b * 2) % COLORS.length]), (b % 2) * 0.6 - 0.3, y + sz / 2, 0).rotation.y = (b - 1) * 0.35; y += sz;
+    }
+    return g;
+  }
+  function pencil(k) {
+    var g = new THREE.Group(), col = COLORS[(k * 5 + 1) % COLORS.length];
+    put(g, cyl(1.3, 1.3, 1.2, 6), toy(0xff9db0), 0, 0.6, 0); put(g, cyl(1.34, 1.34, 0.8, 6), toy(0xc9d0da, true), 0, 1.6, 0);
+    put(g, cyl(1.3, 1.3, 9, 6), toy(col, true), 0, 6.5, 0); put(g, cone(1.3, 2.4, 6), toy(0xf2d3a0), 0, 12.2, 0); put(g, cone(0.5, 0.95, 6), toy(col), 0, 13, 0);
+    g.rotation.z = 0.12; return g;
+  }
+  function balloons(k) {
+    var g = new THREE.Group(); put(g, rbox(2.2, 1.4, 2.2, 0.5), toy(COLORS[k % COLORS.length], true), 0, 0.7, 0);
+    for (var b = 0; b < 5; b++) {
+      var bx = Math.cos(b * 2.4) * 2.2, bz = Math.sin(b * 2.4) * 1.6, by = 8.5 + (b * 3 % 4) * 1.3;
+      put(g, ball(1.9), toy(COLORS[(k + b * 3) % COLORS.length], true), bx, by, bz, 1, 1.15, 1); put(g, cyl(0.04, 0.04, 1, 4), toy(0xffffff), bx * 0.5, by / 2, bz * 0.5, 1, by - 1.5, 1).rotation.z = -Math.atan2(bx, by) ;
+    }
+    return g;
+  }
+  function mushroom(k) {
+    var g = new THREE.Group(), cap = geo('cap', function () { return new THREE.SphereGeometry(4.2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); });
+    put(g, cyl(1.2, 1.7, 5, 10), toy(0xfff3dc), 0, 2.5, 0); put(g, cap, toy(k % 2 ? 0xff8a1e : 0xe8452c, true), 0, 4.6, 0, 1, 0.85, 1);
+    put(g, ball(0.6), toy(0xffffff), 0, 8.1, 0, 1, 0.4, 1);
+    for (var d = 0; d < 6; d++) put(g, ball(0.6), toy(0xffffff), Math.cos(d * 1.05) * 2.9, 7.0, Math.sin(d * 1.05) * 2.9, 1, 0.6, 1);
+    return g;
+  }
+  function flower(k) {
+    var g = new THREE.Group(), col = COLORS[(k * 3 + 6) % COLORS.length];
+    put(g, cyl(0.35, 0.5, 8.5, 6), toy(0x3fa34d), 0, 4.25, 0); put(g, ball(1.2), toy(0x3fa34d), 1.3, 3.2, 0, 1.3, 0.35, 0.7);
+    put(g, ball(1.3), toy(0xffd23f, true), 0, 9, 0.3);
+    for (var d = 0; d < 7; d++) put(g, ball(1.2), toy(col, true), Math.cos(d * 0.9) * 2, 9 + Math.sin(d * 0.9) * 2, 0, 1, 1, 0.45);
+    return g;
+  }
+  function cactus(k) {
+    var g = new THREE.Group(), gr = toy(0x4fae5a);
+    put(g, rbox(2.6, 9, 2.6, 1.3), gr, 0, 4.5, 0); put(g, ball(0.7), toy(0xff6fb1, true), 0, 9.2, 0, 1, 0.7, 1);
+    [-1, 1].forEach(function (s) { var y = s > 0 ? 4.2 : 5.4; put(g, rbox(1.8, 1.2, 1.2, 0.6), gr, s * 1.7, y, 0); put(g, rbox(1.3, 3.2, 1.3, 0.65), gr, s * 2.5, y + 1.2, 0); });
+    return g;
+  }
+  function parasol(k) {
+    var g = new THREE.Group(), col = COLORS[(k * 3) % COLORS.length];
+    put(g, cyl(0.2, 0.2, 9, 6), toy(0xf4f6fa), 0, 4.5, 0); put(g, cone(5.2, 2.2, 8), toy(col, true), 0, 9.6, 0); put(g, cone(2.6, 1.15, 8), toy(0xffffff, true), 0, 10.2, 0); put(g, ball(0.35), toy(0xffffff), 0, 10.9, 0);
+    put(g, ball(1.6), MAT.bball || (MAT.bball = (function () { var cv = document.createElement('canvas'); cv.width = 96; cv.height = 8; var x = cv.getContext('2d'); ['#ff5a4d', '#fff', '#ffd23f', '#fff', '#4da3ff', '#fff'].forEach(function (c, i) { x.fillStyle = c; x.fillRect(i * 16, 0, 16, 8); }); return new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(cv), shininess: 60 }); })()), 2.8, 1.6, 1.6);
+    return g;
+  }
+  function snowman(k) {
+    var g = new THREE.Group(), sn = toy(0xffffff), coal = toy(0x15171c), col = COLORS[(k * 3) % COLORS.length];
+    put(g, ball(3), sn, 0, 2.6, 0); put(g, ball(2.2), sn, 0, 6.6, 0); put(g, ball(1.6), sn, 0, 9.6, 0);
+    put(g, cyl(1.6, 1.6, 0.2, 14), coal, 0, 10.9, 0); put(g, cyl(1.05, 1.05, 1.7, 14), coal, 0, 11.8, 0); put(g, cyl(1.08, 1.08, 0.4, 14), toy(col), 0, 11.25, 0);
+    put(g, cone(0.3, 1.3, 8), toy(0xff8a1e), 0, 9.55, 1.9).rotation.x = Math.PI / 2;
+    put(g, geo('scf', function () { return new THREE.TorusGeometry(1.75, 0.42, 8, 18).rotateX(Math.PI / 2); }), toy(col), 0, 8.3, 0);
+    [-1, 1].forEach(function (s) { put(g, ball(0.17), coal, s * 0.55, 10, 1.42); put(g, cyl(0.12, 0.12, 3.2, 5), toy(0x7a5230), s * 3, 7.4, 0).rotation.z = -s * 1.0; });
+    [5.6, 6.6, 7.6].forEach(function (y) { put(g, ball(0.2), coal, 0, y, y === 6.6 ? 2.2 : 1.95); });
+    return g;
+  }
+  function igloo(k) {
+    var g = new THREE.Group(); put(g, geo('igl', function () { return new THREE.SphereGeometry(5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); }), toy(0xe9f4ff, true), 0, 0, 0);
+    put(g, rbox(3.2, 3.2, 3, 1.5), toy(0xd4e8fa), 0, 1.3, 4.2); put(g, rbox(1.8, 2.2, 0.3, 0.9), toy(0x2b3a55), 0, 1.0, 5.6);
+    put(g, cyl(0.12, 0.12, 6, 5), toy(0x7a5230), -4, 3, 3.4); put(g, rbox(2.4, 1.3, 0.12, 0.1), toy(COLORS[k % COLORS.length]), -2.75, 5.3, 3.4);
+    return g;
+  }
+  var mk = [blocks, pencil, balloons].concat(n === 0 ? [mushroom, flower] : n === 1 ? [cactus, parasol] : [snowman, igloo]);
+  for (i = 0; i < 40; i++) {
+    var ps = 8 + i * 15, sd = i % 2 ? 1 : -1; c = at(ps, sd * (WALL + 11));
+    if (clear(c.x, c.z) < WALL + 6 || [10, Math.floor(N / 3), Math.floor(N / 2)].some(function (s0) { return Math.abs(ps - s0) < 14; })) continue;
+    var pg = mk[i % mk.length](i); pg.position.set(c.x, 0, c.z); pg.rotation.y += heading(ps) - sd * Math.PI / 2; pg.scale.setScalar(1.15 + (i * 7 % 5) * 0.1); world.add(pg); world.userData.props = (world.userData.props || 0) + 1;
+  }
 }
 
 var rampMat = (function () {   // 점프대 윗면: 주황 바탕에 화살표 무늬
@@ -579,7 +658,7 @@ function loadTrack(n) {
   var spots = [];
   for (var n2 = 0; n2 < 1200 && spots.length < 280; n2++) {
     var x = minX - 100 + Math.random() * (maxX - minX + 200), z = minZ - 100 + Math.random() * (maxZ - minZ + 200);
-    if (clear(x, z) > 26) spots.push([x, z, 0.8 + Math.random() * 0.9]);
+    if (clear(x, z) > 36) spots.push([x, z, 0.8 + Math.random() * 0.9]);
   }
   var trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 0.8, 4, 6), new THREE.MeshLambertMaterial({ color: tk.trunk }), spots.length);
   var leaves = new THREE.InstancedMesh(tk.round ? new THREE.IcosahedronGeometry(3.6, 1) : new THREE.ConeGeometry(3.4, 8, 7),
@@ -672,37 +751,85 @@ function box(w, h, d, color, x, y, z) {
 var COLORS = [0xe8452c, 0xff9f1c, 0xffd23f, 0x35c46a, 0x2f8bff, 0x8a63ff, 0xff6fb1, 0x30c5c0];
 var TEAM = [{ name: '빨강', color: 0xe8452c, css: '#e8452c' }, { name: '파랑', color: 0x2f8bff, css: '#2f8bff' }];
 var CHARS = ['🪖', '🐻', '🐰', '🐱', '🤖'];   // 헬멧, 곰, 토끼, 고양이, 로봇 (모두 기본 도형으로 만든 우리 게임 캐릭터)
-function makeHead(ch) {
-  var g = new THREE.Group(), skin = [0xffffff, 0x9b6a3c, 0xfafafa, 0xffa94d, 0xb8c0cc][ch];
-  function part(geo, color, x, y, z) { var m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: color })); m.position.set(x, y, z); g.add(m); return m; }
-  if (ch === 4) { part(new THREE.BoxGeometry(0.75, 0.65, 0.7), skin, 0, 0, 0); part(new THREE.CylinderGeometry(0.04, 0.04, 0.4), 0x555555, 0, 0.5, 0); part(new THREE.SphereGeometry(0.1, 8, 6), 0xff3b30, 0, 0.72, 0); }
-  else part(new THREE.SphereGeometry(0.42, 12, 10), skin, 0, 0, 0);
-  if (ch === 0) part(new THREE.BoxGeometry(0.6, 0.18, 0.1), 0x222222, 0, 0.05, 0.38);
-  else [-0.15, 0.15].forEach(function (x) { part(new THREE.SphereGeometry(0.06, 6, 5), 0x111111, x, 0.06, 0.39); });
-  [-1, 1].forEach(function (s) {
-    if (ch === 1) part(new THREE.SphereGeometry(0.16, 8, 6), skin, s * 0.3, 0.36, 0);
-    if (ch === 2) part(new THREE.BoxGeometry(0.14, 0.6, 0.1), skin, s * 0.17, 0.62, 0);
-    if (ch === 3) part(new THREE.ConeGeometry(0.15, 0.3, 4), skin, s * 0.25, 0.44, 0);
+// 둥근 장난감 느낌의 부품을 만드는 도우미 (같은 모양과 재질은 한 번만 만들어 모든 카트가 같이 씀)
+var GEO = {}, MAT = {};
+function geo(key, make) { return GEO[key] || (GEO[key] = make()); }
+function rbox(w, h, d, r) {   // 모서리가 둥근 상자
+  return geo('b' + [w, h, d, r], function () {
+    var b = r / 2, W = w / 2 - b, H = h / 2 - b, c = Math.min(b, W, H), sh = new THREE.Shape();
+    sh.moveTo(-W + c, -H); sh.lineTo(W - c, -H); sh.quadraticCurveTo(W, -H, W, -H + c); sh.lineTo(W, H - c); sh.quadraticCurveTo(W, H, W - c, H);
+    sh.lineTo(-W + c, H); sh.quadraticCurveTo(-W, H, -W, H - c); sh.lineTo(-W, -H + c); sh.quadraticCurveTo(-W, -H, -W + c, -H);
+    return new THREE.ExtrudeGeometry(sh, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 4 }).center();
   });
-  g.position.set(0, 1.45, -0.3); return g;
+}
+function ball(r) { return geo('s' + r, function () { return new THREE.SphereGeometry(r, 16, 12); }); }
+function cyl(a, b, h, n) { return geo('c' + [a, b, h, n], function () { return new THREE.CylinderGeometry(a, b, h, n || 12); }); }
+function cone(r, h, n) { return geo('k' + [r, h, n], function () { return new THREE.ConeGeometry(r, h, n || 10); }); }
+function toy(color, shiny) {
+  var k = color + (shiny ? 's' : '');
+  return MAT[k] || (MAT[k] = shiny ? new THREE.MeshPhongMaterial({ color: color, shininess: 70, specular: 0x555555 }) : new THREE.MeshLambertMaterial({ color: color }));
+}
+function glow(color) { return MAT['g' + color] || (MAT['g' + color] = new THREE.MeshBasicMaterial({ color: color })); }
+function put(parent, g, m, x, y, z, sx, sy, sz) { var o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (sx) o.scale.set(sx, sy, sz); parent.add(o); return o; }
+function makeHead(ch, color) {
+  var g = new THREE.Group(), skin = [0xffffff, 0xa9713f, 0xffffff, 0xffa94d, 0xc3cbd6][ch], light = [0, 0xe8c9a0, 0xffc2d4, 0xfff3e0, 0][ch], R = 0.62, black = toy(0x15171c, true);
+  if (ch === 4) {   // 로봇: 네모난 머리, 빛나는 눈, 안테나
+    put(g, rbox(1.1, 0.9, 1.0, 0.24), toy(skin, true), 0, 0, 0); put(g, rbox(0.82, 0.44, 0.1, 0.08), black, 0, 0.05, 0.49);
+    [-1, 1].forEach(function (s) { put(g, ball(0.09), glow(0x5ff2ff), s * 0.2, 0.08, 0.52); put(g, ball(0.16), toy(0xff5a4d, true), s * 0.57, 0, 0); });
+    put(g, cyl(0.04, 0.04, 0.4, 6), toy(0x555b66), 0, 0.62, 0); put(g, ball(0.11), toy(0xff3b30, true), 0, 0.86, 0);
+  } else if (ch === 0) {   // 헬멧 선수: 흰 헬멧에 카트 색 줄, 검은 바이저
+    put(g, ball(R), toy(0xffffff, true), 0, 0, 0); put(g, ball(0.5), black, 0, 0.04, 0.22, 1.05, 0.5, 1.1);
+    put(g, geo('hst', function () { return new THREE.TorusGeometry(R, 0.07, 6, 24).rotateY(Math.PI / 2); }), toy(color, true), 0, 0, 0);
+  } else {   // 곰, 토끼, 고양이
+    put(g, ball(R), toy(skin), 0, 0, 0);
+    [-1, 1].forEach(function (s) {
+      put(g, ball(0.09), black, s * 0.24, 0.08, 0.55); put(g, ball(0.035), toy(0xffffff), s * 0.24 + 0.03, 0.12, 0.62);   // 눈과 반짝임
+      put(g, ball(0.1), toy(0xff9db0), s * 0.4, -0.12, 0.44, 1, 0.7, 0.4);   // 볼
+      if (ch === 1) { put(g, ball(0.22), toy(skin), s * 0.46, 0.46, 0); put(g, ball(0.12), toy(light), s * 0.46, 0.46, 0.14); }
+      if (ch === 2) { put(g, rbox(0.24, 0.9, 0.16, 0.1), toy(skin), s * 0.25, 0.95, -0.05).rotation.z = -s * 0.12; put(g, rbox(0.1, 0.6, 0.06, 0.05), toy(light), s * 0.25, 0.95, 0.04).rotation.z = -s * 0.12; }
+      if (ch === 3) { put(g, cone(0.24, 0.42, 8), toy(skin), s * 0.38, 0.6, 0).rotation.z = -s * 0.25; put(g, cone(0.13, 0.26, 8), toy(0xff9db0), s * 0.38, 0.58, 0.07).rotation.z = -s * 0.25; }
+    });
+    put(g, ball(0.22), toy(light), 0, -0.14, 0.5, 1.1, 0.8, 0.7);                    // 주둥이
+    put(g, ball(0.07), ch === 2 ? toy(0xff7a9c) : black, 0, -0.06, 0.66);            // 코
+  }
+  return g;
 }
 function makeKartMesh(color, ch) {
-  var g = new THREE.Group();
-  g.add(box(1.9, 0.5, 2.9, color, 0, 0.55, 0), box(1.3, 0.35, 0.9, color, 0, 0.5, 1.7),
-        box(1.1, 0.7, 0.4, 0x333842, 0, 1.0, -0.9), box(2.2, 0.12, 0.5, 0xffffff, 0, 1.45, -1.5),
-        box(0.12, 0.5, 0.12, 0x333842, -0.8, 1.15, -1.5), box(0.12, 0.5, 0.12, 0x333842, 0.8, 1.15, -1.5), makeHead(ch || 0));
-  var wg = new THREE.CylinderGeometry(0.45, 0.45, 0.4, 12), wm = new THREE.MeshLambertMaterial({ color: 0x1b1b1f });
-  [[-1.1, 1], [1.1, 1], [-1.1, -1], [1.1, -1]].forEach(function (p) {
-    var w = new THREE.Mesh(wg, wm); w.rotation.z = Math.PI / 2; w.position.set(p[0], 0.45, p[1]); g.add(w);
+  ch = ch || 0;
+  var g = new THREE.Group(), C = toy(color, true), dark = toy(0x2b2f3a), white = toy(0xf4f6fa, true), grey = toy(0x9aa3b0, true);
+  var suit = toy([0xffffff, 0xa9713f, 0xffffff, 0xffa94d, 0x8f99a8][ch]);
+  put(g, rbox(1.9, 0.55, 3.0, 0.27), C, 0, 0.66, 0);              // 차체
+  put(g, ball(1), C, 0, 0.66, 1.45, 0.8, 0.36, 0.95);             // 둥근 코
+  put(g, rbox(2.15, 0.3, 0.4, 0.15), white, 0, 0.46, 2.0);        // 앞 범퍼
+  put(g, rbox(1.25, 0.95, 0.42, 0.2), dark, 0, 1.25, -1.0);       // 등받이
+  put(g, rbox(1.4, 0.5, 0.7, 0.2), dark, 0, 0.98, -1.35);         // 엔진
+  put(g, rbox(2.3, 0.14, 0.62, 0.07), C, 0, 1.76, -1.55);         // 뒷날개
+  [-1, 1].forEach(function (s) {
+    put(g, rbox(0.4, 0.4, 1.1, 0.2), white, s * 1.02, 0.56, 0);   // 옆 범퍼
+    put(g, ball(0.15), glow(0xfff6c8), s * 0.62, 0.74, 1.93);     // 전조등
+    put(g, cyl(0.12, 0.15, 0.5, 8), grey, s * 0.42, 1.0, -1.75).rotation.x = Math.PI / 2;   // 배기구
+    put(g, rbox(0.14, 0.62, 0.3, 0.06), dark, s * 0.7, 1.4, -1.5);
+    put(g, rbox(0.18, 0.18, 0.8, 0.09), suit, s * 0.4, 1.4, 0.12).rotation.y = -s * 0.3;    // 팔
   });
-  var flame = new THREE.Group(), fg1 = new THREE.ConeGeometry(0.42, 3.4, 8).translate(0, -1.7, 0).rotateX(Math.PI / 2), fm1 = new THREE.MeshBasicMaterial({ color: 0xff9a1e, transparent: true, opacity: 0.9 }), fm2 = new THREE.MeshBasicMaterial({ color: 0xfff3a0 });
-  [-0.6, 0.6].forEach(function (fxp) { var f1 = new THREE.Mesh(fg1, fm1), f2 = new THREE.Mesh(fg1, fm2); f2.scale.set(0.5, 0.5, 0.6); f1.add(f2); f1.position.x = fxp; flame.add(f1); });   // 부스터 불꽃 두 줄기 (뒤로 길게)
-  flame.position.set(0, 0.6, -1.5); flame.visible = false; g.add(flame); g.rotation.order = 'YXZ';
-  var bubble = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.35 }));
-  bubble.position.y = 0.9; bubble.visible = false; g.add(bubble);
+  put(g, geo('sw', function () { return new THREE.TorusGeometry(0.26, 0.06, 6, 16); }), dark, 0, 1.36, 0.52).rotation.x = -0.6;   // 운전대
+  put(g, ball(0.5), suit, 0, 1.32, -0.4, 1, 1.05, 0.85);          // 몸통
+  put(g, rbox(0.9, 0.16, 0.6, 0.08), toy(0xffd23f), 0, 1.78, -0.42);   // 목도리
+  put(g, rbox(0.3, 0.1, 0.6, 0.05), toy(0xffd23f), 0.22, 1.74, -0.9).rotation.x = 0.35;
+  var head = makeHead(ch, color); head.position.set(0, 2.25, -0.4); g.add(head);
+  // 바퀴: 도넛 모양 타이어 + 오각 휠 (돌아가는 것이 보이도록). 앞바퀴는 좌우로 꺾임
+  var wheels = [], tyre = geo('ty', function () { return new THREE.TorusGeometry(0.34, 0.22, 10, 18).rotateY(Math.PI / 2); }), hub = geo('hub', function () { return new THREE.CylinderGeometry(0.3, 0.3, 0.4, 5).rotateZ(Math.PI / 2); });
+  [[-1.12, 1.05], [1.12, 1.05], [-1.12, -1.05], [1.12, -1.05]].forEach(function (p) {
+    var piv = new THREE.Group(), w = new THREE.Group(); put(w, tyre, toy(0x1b1b1f), 0, 0, 0); put(w, hub, toy(0xffd23f, true), 0, 0, 0);
+    piv.position.set(p[0], p[1] < 0 ? 0.62 : 0.56, p[1]); if (p[1] < 0) piv.scale.setScalar(1.1); piv.add(w); g.add(piv); wheels.push(piv);
+  });
+  var flame = new THREE.Group(), fg1 = geo('fl', function () { return new THREE.ConeGeometry(0.42, 3.4, 8).translate(0, -1.7, 0).rotateX(Math.PI / 2); }), fm1 = MAT.fl1 || (MAT.fl1 = new THREE.MeshBasicMaterial({ color: 0xff9a1e, transparent: true, opacity: 0.9 }));
+  [-0.42, 0.42].forEach(function (fxp) { var f1 = new THREE.Mesh(fg1, fm1), f2 = new THREE.Mesh(fg1, glow(0xfff3a0)); f2.scale.set(0.5, 0.5, 0.6); f1.add(f2); f1.position.x = fxp; flame.add(f1); });   // 부스터 불꽃 두 줄기 (배기구에서 뒤로 길게)
+  flame.position.set(0, 1.0, -1.9); flame.visible = false; g.add(flame); g.rotation.order = 'YXZ';
+  var bubble = new THREE.Mesh(new THREE.SphereGeometry(2.7, 16, 12), new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.35 }));
+  bubble.position.y = 1.2; bubble.visible = false; g.add(bubble);
   var shade = new THREE.Mesh(new THREE.CircleGeometry(2.1, 16), shadowMat); shade.rotation.x = -Math.PI / 2; shade.position.y = 0.07; g.add(shade);
   g.traverse(function (o) { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; });
-  g.userData = { flame: flame, bubble: bubble };
+  g.userData = { flame: flame, bubble: bubble, wheels: wheels, head: head };
   scene.add(g); return g;
 }
 function addLabel(mesh, text, bg) {   // 다른 학생 카트 위에 띄우는 이름표 (팀전이면 팀 색)
@@ -825,6 +952,7 @@ function cutAt(k) {   // 지금 자리와 방향이 지름길 입구에 들어�
 }
 function drive(k, steer, gas, dt) {
   var max = k.max * (k.band || 1) * (k.cut ? 0.85 : Math.abs(k.lat) > HALF + 1 ? 0.45 : 1);
+  k.st = (k.st || 0) + (steer - (k.st || 0)) * Math.min(1, 10 * dt);
   if (k.y > 0 || k.vy > 0) { k.y += k.vy * dt; k.vy -= 30 * dt; if (k.y <= 0) k.y = k.vy = 0; }   // 점프 중
   if (k.slowT > 0) { k.slowT -= dt; max *= 0.6; }   // 소나기 구름 아래
   // 드리프트: 더 날카롭게 돌면서 게이지를 채우고, 떼는 순간 채운 만큼 부스터
@@ -1040,6 +1168,9 @@ function draw(dt) {
   clockT += dt;
   karts.forEach(function (k) {
     k.mesh.position.set(k.x, k.y || 0, k.z); k.mesh.rotation.y = k.h + k.spin + (k.slide || 0); k.mesh.rotation.x = -(k.vy || 0) * 0.02;
+    var ud = k.mesh.userData, spd = k.remote ? (k.t && !k.t.sp ? k.t.v : 0) : k.speed, st = k.st || 0;
+    ud.wheels.forEach(function (w, i) { w.children[0].rotation.x += spd * dt / 0.56; if (i < 2) w.rotation.y = st * 0.4; });   // 바퀴가 구르고 앞바퀴가 꺾임
+    ud.head.rotation.y = st * 0.35; k.mesh.rotation.z = (k.slide || 0) * 0.3;   // 도는 쪽을 보고, 드리프트 때 차체가 기욺
     k.mesh.userData.flame.visible = k.boostT > 0; if (k.boostT > 0) k.mesh.userData.flame.scale.z = 0.7 + Math.random() * 0.6; k.mesh.userData.bubble.visible = k.shieldT > 0;
     if (k.mesh.userData.label) k.mesh.userData.label.visible = Math.abs(k.x - camPos.x) + Math.abs(k.z - camPos.z) > 24;   // 가까운 카트의 이름표는 화면을 가려서 숨김
   });
@@ -1056,6 +1187,7 @@ function draw(dt) {
   gimmicks(adminMode && room && room.phase === 'race' ? (Date.now() + clockOff - room.startAt) / 1000 : raceT, dt);
   var fov = f.boostT > 0 ? 84 : 70; if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, 6 * dt); camera.updateProjectionMatrix(); }
   dome.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(SUN_DIR, 600);
+  if (G.cam) { camera.position.fromArray(G.cam.p); camera.lookAt(G.cam.t[0], G.cam.t[1], G.cam.t[2]); }   // 화면 캡처용 카메라
   renderer.render(scene, camera);
 
   if (!adminMode) {
@@ -1186,7 +1318,11 @@ function ghostFrame(dt) {
       k.gl += (lat - k.gl) * a;
       var f = Math.floor(k.gs), q = at(f, k.gl).lerp(at(f + 1, k.gl), k.gs - f);
       k.x = q.x; k.z = q.z; dh = p.h + hd(f) - hd(i) - k.h;
+      pads.forEach(function (pd) {   // 다른 학생이 점프대를 지나면 내 화면에서도 날아오름
+        if (pd.jump && !k.y && !k.vy && p.v > 25 && ((f % N + N) % N - pd.i + N) % N < 4 && Math.abs(k.gl - pd.lat) < 3.8) k.vy = 13;
+      });
     }
+    if (k.y > 0 || k.vy > 0) { k.y += k.vy * dt; k.vy -= 30 * dt; if (k.y <= 0) k.y = k.vy = 0; }
     k.h += Math.atan2(Math.sin(dh), Math.cos(dh)) * a;
     k.spin = p.sp ? k.spin + dt * 14 : 0;
   });
@@ -1367,7 +1503,7 @@ function renderAdminList() {
 
 // 메뉴 뒤 배경용으로 카트를 출발선에 세워 둠
 loadTrack(0); resetRace(0); state = 'menu'; $('msg').textContent = '';
-window.__game = { G: G, tp: function (i, lat) { var q = at(i, lat); player.x = q.x; player.z = q.z; player.h = Math.atan2(T[i].x, T[i].z); player.idx = i; player.speed = 30; }, get pads() { return pads; }, get movers() { return movers; }, get clouds() { return clouds; }, skids: skids, get cuts() { return cuts; }, get karts() { return karts; }, out: function () { return out; }, player: player, get state() { return state; }, useItem: useItem, ITEMS: ITEMS, loadTrack: loadTrack, get trackNo() { return trackNo; }, get room() { return room; } };
+window.__game = { G: G, tp: function (i, lat) { var q = at(i, lat); player.x = q.x; player.z = q.z; player.h = Math.atan2(T[i].x, T[i].z); player.idx = i; player.speed = 30; }, get pads() { return pads; }, get props() { return world.userData.props; }, get movers() { return movers; }, get clouds() { return clouds; }, skids: skids, get cuts() { return cuts; }, get karts() { return karts; }, out: function () { return out; }, player: player, get state() { return state; }, useItem: useItem, ITEMS: ITEMS, loadTrack: loadTrack, get trackNo() { return trackNo; }, get room() { return room; } };
 requestAnimationFrame(frame);
 // 주소 끝에 ?admin=1 을 붙이면 관리자 화면
 if (window.google && google.script && google.script.url) google.script.url.getLocation(function (l) { if (l.parameter.admin) startAdmin(); });
