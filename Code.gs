@@ -21,7 +21,7 @@ function getSheet_() {
   var ss = SpreadsheetApp.create('번개 카트 그랑프리 기록');
   props.setProperty('SHEET_ID', ss.getId());
   var sheet = ss.getSheets()[0];
-  sheet.appendRow(['이름', '기록(ms)', '날짜', '트랙 번호']);
+  sheet.appendRow(['이름', '기록(ms)', '날짜', '트랙 번호', '코스 버전']);
   return sheet;
 }
 
@@ -34,18 +34,18 @@ function submitScore(name, ms, track) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    getSheet_().appendRow([name, ms, new Date(), track]);
+    getSheet_().appendRow([name, ms, new Date(), track, 2]);
   } finally {
     lock.releaseLock();
   }
   return getScores(track);
 }
 
-// 트랙별 최고 기록 10개. (트랙 번호가 없는 예전 기록은 0번 트랙으로 봅니다.)
+// 이전 경로의 기록은 보존하고 새 코스 순위와 분리합니다.
 function getScores(track) {
   track = Math.round(num_(track, 0, 9));
   var rows = getSheet_().getDataRange().getValues().slice(1)
-    .filter(function (r) { return Number(r[3] || 0) === track; });
+    .filter(function (r) { return Number(r[3]) === track && Number(r[4]) === 2; });
   rows.sort(function (a, b) { return a[1] - b[1]; });
   return rows.slice(0, 10).map(function (r) { return { name: String(r[0]), ms: Number(r[1]) }; });
 }
@@ -79,7 +79,7 @@ function getPractice_(code) {
 }
 
 // 연습방 학생 아무나 부를 수 있습니다: 그 방에 있는 학생들만 랜덤 트랙에서 동시에 출발합니다.
-function practiceStart(id, code, team) {
+function practiceStart(id, code, team, track) {
   id = String(id); code = prCode_(code);
   if (!/^[a-z0-9]{8,16}$/.test(id) || !code) throw new Error('잘못된 접속입니다.');
   var cache = CacheService.getScriptCache();
@@ -95,7 +95,8 @@ function practiceStart(id, code, team) {
   grid.forEach(function (g) { if (teams[g] == null) { var t = count[0] <= count[1] ? 0 : 1; teams[g] = t; count[t]++; } });
   var room = getPractice_(code);
   room.teams = teams;
-  room.track = (room.track + 1 + Math.floor(Math.random() * (TRACK_COUNT - 1))) % TRACK_COUNT;
+  room.track = Number.isInteger(track) && track >= 0 && track < TRACK_COUNT
+    ? track : (room.track + 1 + Math.floor(Math.random() * (TRACK_COUNT - 1))) % TRACK_COUNT;
   room.phase = 'race'; room.round = Date.now(); room.startAt = Date.now() + 6000; room.grid = grid; room.team = !!team;
   cache.remove('traps_' + code);
   cache.put('room_' + code, JSON.stringify(room), 7200);

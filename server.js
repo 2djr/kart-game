@@ -17,7 +17,7 @@ setInterval(() => { for (const k in store) if (!alive(k)) delete store[k]; }, 60
 
 // shortcut: 기록은 scores.json 파일에 저장, Render 무료 서버는 재시작하면 파일이 지워짐. 기록을 오래 남기려면 유료 디스크나 DB로 바꿀 것.
 const SCORES = here('scores.json');
-let rows = [['이름', '기록(ms)', '날짜', '트랙 번호']];
+let rows = [['이름', '기록(ms)', '날짜', '트랙 번호', '코스 버전']];
 try { rows = JSON.parse(fs.readFileSync(SCORES, 'utf8')); } catch (e) {}
 const sheet = {
   appendRow: r => { rows.push(r); fs.writeFile(SCORES, JSON.stringify(rows), () => {}); },
