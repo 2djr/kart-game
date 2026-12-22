@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <base target="_top">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>번개 카트 그랑프리</title>
+<title>APEX KART</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff;
     font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -76,6 +76,27 @@
   #teamHud { top: 96px; left: 0; right: 0; text-align: center; font-size: 22px; }
   .admin #teamHud { top: 12px; }
   .hidden { display: none !important; }
+
+#menu{background:#051844 url(apex.webp) center/cover no-repeat;color:white;align-items:center;justify-content:flex-start;touch-action:pan-y}
+#home{margin-left:5vw;width:min(29vw,52vh);font-size:min(2.4vw,4.3vh)}
+#logo{font:italic 1000 3.35em/.78 Arial,sans-serif;letter-spacing:-.08em;transform:skew(-10deg) scaleX(1.18);transform-origin:left;text-shadow:0 .05em #051b43;margin-bottom:.66em}
+#logo b{display:block;color:#ffdf00;font-size:.64em;margin-left:.52em}
+#logo i{display:inline-block;width:.48em;height:.55em;margin-left:.09em;background:repeating-conic-gradient(white 0 25%,transparent 0 50%) 0/50% 50%}
+#home button,#course{display:block;cursor:pointer;color:white;background:#031536c9;border:1px solid #b5dbff88;transform:skew(-15deg);font:italic 900 1em sans-serif;text-align:left;width:91%;padding:.43em .85em;margin:.36em 0;border-radius:.14em;transition:.16s}
+#home button:first-of-type,#home button:hover,#home button:focus-visible{background:#ffe500;color:#07132a;width:100%}
+#home span{display:inline-block;width:1.7em}
+#course{position:absolute;bottom:4%;right:4%;width:auto;font-size:clamp(14px,1.6vw,30px)}
+#menu .card{background:#061938f5;color:white;border:1px solid #89bfff;border-radius:16px;box-shadow:0 16px 80px #001333aa}
+#menu h1{color:#ffe500;margin:16px}
+#menu select{padding:7px;border-radius:6px;margin:6px}
+#menu .back{font-size:16px;background:#294675;padding:8px 16px}
+#menu:has(.card:not(.hidden)){align-items:flex-start}
+@media(max-aspect-ratio:1/1){
+ #menu{background-position:73% center;background-image:linear-gradient(0deg,#001842ed,transparent 75%),url(apex.webp)}
+ #home{font-size:min(5vw,3vh);width:70vw;margin:0 0 9vh 9vw;align-self:end}
+ #logo{position:absolute;top:5vh;left:6vw}
+ #course{bottom:1%}
+}
 </style>
 </head>
 <body>
@@ -104,23 +125,36 @@
 <div id="bL" class="tbtn">◀</div><div id="bR" class="tbtn">▶</div>
 <div id="bD" class="tbtn">드리프트</div><div id="bB" class="tbtn">브레이크</div><div id="bI" class="tbtn">아이템</div><div id="bN" class="tbtn">부스터</div>
 
-<div id="menu" class="panel"><div class="card">
-  <h1>⚡ 번개 카트 그랑프리</h1>
+<div id="menu" class="panel">
+ <div id="home">
+  <div id="logo">APEX<i></i><b>KART</b></div>
+  <button id="solo"><span>⚑</span>레이스 시작　»</button>
+  <button data-tab="garage"><span>◈</span>차고</button>
+  <button data-tab="online"><span>♟</span>멀티플레이</button>
+  <button data-tab="options"><span>⚙</span>설정</button>
+ </div>
+ <button id="course" data-tab="options"></button>
+ <div class="card hidden" id="sheet">
+  <button class="back">‹ 메인으로</button>
+  <section id="garage"><h1>차고</h1>카트 컬러
+  <div id="pickColor" class="pick"></div>드라이버
+  <div id="pickChar" class="pick"></div></section>
+  <section id="options"><h1>설정</h1>
+  <div style="font-size:14px">연습 트랙 <select id="trackSel" style="font:inherit"></select><br>화질 <select id="qSel" style="font:inherit"><option value="1">높음</option><option value="0">낮음 (느린 기기)</option></select><br>조종 <select class="ctrlSel" style="font:inherit"><option value="key">키보드</option><option value="touch">터치 버튼</option></select></div>
   <p>친구들과 함께 달려서 3바퀴를 가장 먼저 도는 사람이 우승!<br>물음표 상자를 먹으면 아이템이 나와요. 주황 발판은 가속! 장애물은 피하세요.</p>
   <p>🚀 로켓 부스터 · 💧 물풍선 · 🍮 끈끈이 젤리 · 🛡️ 방울 보호막</p>
   <p><b>키보드</b> 방향키(또는 WASD)로 운전, 스페이스로 아이템, Shift로 드리프트, X로 부스터<br>
      <b>터치</b> 화면 버튼으로 방향·아이템·드리프트·부스터 (자동으로 달려요)</p>
   <p><b>드리프트</b>를 누른 채 방향을 틀면 바닥에 스키드 마크가 남고 게이지가 차요.<br>게이지가 다 차면 ⚡부스터가 하나 생겨요(2개까지). 원할 때 쓰세요!<br>
      <b>스타트 부스터</b>: "출발!" 직전에 ↑(터치는 드리프트)를 딱 맞춰 누르세요.</p>
-  <div id="pickColor" class="pick"></div>
-  <div id="pickChar" class="pick"></div>
-  <div style="font-size:14px">연습 트랙 <select id="trackSel" style="font:inherit"></select> · 화질 <select id="qSel" style="font:inherit"><option value="1">높음</option><option value="0">낮음 (느린 기기)</option></select> · 조종 <select class="ctrlSel" style="font:inherit"><option value="key">키보드</option><option value="touch">터치 버튼</option></select></div>
+</section>
+  <section id="online"><h1>멀티플레이</h1>
   <input id="name" maxlength="12" placeholder="이름을 쓰세요">
   <br><button id="go">입장!</button>
-  <br><button id="solo" style="font-size:17px;padding:8px 20px;background:#2a6fd6">혼자 연습 (AI 상대)</button>
-  <br><button id="toAdmin" style="font-size:14px;padding:6px 14px;background:#6b7a90">선생님(관리자) 모드</button>
-</div></div>
-
+  <br><button id="toAdmin" style="font-size:15px;background:#395477">선생님 모드</button>
+  </section>
+ </div>
+</div>
 <div id="lobby" class="panel hidden"><div class="card">
   <h1>⏳ 대기실</h1>
   <p id="lobbyMsg">선생님이 시작하기를 기다리고 있어요.</p>
@@ -248,7 +282,7 @@ var TRACKS = [
     pts: [[-280,-240],[280,-240],[330,-170],[280,-100],[170,-110],[110,-50],[170,20],[290,30],[330,110],[270,190],[150,180],[90,110],[10,100],[-40,170],[20,250],[-60,300],[-170,260],[-180,150],[-110,60],[-150,-30],[-260,-20],[-330,-90],[-330,-190]] },
   { name: '눈꽃 마을', theme: 2, skyTop: 0x5f97dc, hill: 0xdfe9f7, sky: 0xd6ecff, ground: 0xf2f7ff, road: 0x55606e, leaf: 0x3d8f7a, trunk: 0x7a5a3c, scale: 0.9, obs: 0xffffff,
     pts: [[-300,-250],[-200,-280],[-100,-250],[-90,-60],[-30,-10],[30,-60],[40,-250],[130,-290],[220,-250],[230,-60],[290,0],[300,150],[220,250],[90,270],[40,180],[110,100],[60,30],[-40,70],[-70,180],[-150,270],[-270,240],[-310,130],[-240,40],[-290,-60]] },
-  { name: '노을 해변', theme: 1, skyTop: 0x6a4fb0, hill: 0x8a5a7a, round: true, sky: 0xffb48a, ground: 0xf0d9a0, road: 0x5a5560, leaf: 0x3fa060, trunk: 0x9a6a3a, scale: 0.85, obs: 0xd9a066,
+  { name: '부산 해안도로', coast:true, theme: 1, skyTop: 0x1463da, hill: 0x437b86, round: true, sky: 0xbceaff, ground: 0x0aaddf, road: 0x5a5560, leaf: 0x3fa060, trunk: 0x9a6a3a, scale: 0.85, obs: 0xd9a066,
     pts: [[-300,-280],[-100,-290],[120,-280],[280,-250],[320,-170],[260,-100],[140,-110],[60,-170],[-20,-110],[20,-30],[140,-10],[260,-20],[320,60],[280,150],[170,150],[110,80],[20,80],[-20,160],[40,240],[160,250],[120,310],[0,320],[-100,290],[-170,230],[-250,210],[-310,150],[-320,70],[-250,10],[-170,-40],[-190,-130],[-280,-160],[-330,-220]] },
   { name: '달빛 숲', theme: 0, skyTop: 0x0d1436, hill: 0x1f3b3a, sky: 0x2a3566, ground: 0x2f6b45, road: 0x3d424d, leaf: 0x1f6e3a, trunk: 0x5a3d22, scale: 0.8, obs: 0xc9a24a,
     pts: [[-300,-270],[0,-280],[280,-270],[330,-200],[330,100],[310,250],[250,290],[190,240],[185,-80],[140,-140],[95,-80],[90,230],[40,290],[-20,230],[-25,-80],[-70,-140],[-115,-80],[-120,230],[-170,290],[-240,270],[-300,200],[-320,0],[-330,-200]] },
@@ -316,6 +350,30 @@ var BOARDS = [textTex(SCHOOL + ' ' + CLASS, '#e8452c', '#fff'), textTex(CLASS + 
 var cheerTex = textTex('★ ' + SCHOOL + ' ' + CLASS_LONG + ' 화이팅 ★', '#1d3f8f', '#fff'), startTex = textTex(SCHOOL + ' ' + CLASS + ' 그랑프리', '#ffe14d', '#223');
 var spinner = null;   // 천천히 도는 관람차
 
+function buildCoast(world) {
+  const steel = toy(0xe6f4ff,true);
+  const beam = (x,y,z,w,h,d) => put(world,new THREE.BoxGeometry(w,h,d),steel,x,y,z);
+  // Suspension bridge parallel to the starting straight
+  beam(0,17,-350,740,3,12);
+  for (const x of [-150,150]) {
+    for (const z of [-357,-343]) beam(x,45,z,5,90,5);
+    for (const y of [49,86]) beam(x,y,-350,5,4,18);
+  }
+  const cable = [];
+  for(let x=-300;x<=300;x+=12){
+    const y=25+62*Math.pow((Math.abs(x)-150)/150,2);
+    cable.push(new THREE.Vector3(x,y,-343));
+    beam(x,(y+17)/2,-343,.65,y-17,.65);
+  }
+  put(world,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cable),80,1.2,6),steel,0,0,0);
+  for(let i=0;i<48;i++){
+    const a=i*Math.PI/24, h=35+(i*71)%120;
+    const x=440*Math.cos(a), z=440*Math.sin(a);
+    put(world,new THREE.BoxGeometry(27,h,27),toy(i%2?0x307cb7:0x62a8d8,true),x,h/2,z);
+    beam(x,h,z,28,3,28);
+    beam(x-12,h/2,z,3,h,28);
+  }
+}
 function buildScenery(n, tk, world, cx, cz, half) {
   n = tk.theme;   // 배경 종류 (0 초원, 1 협곡, 2 눈)
   var m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), i, c;
@@ -509,6 +567,7 @@ function buildScenery(n, tk, world, cx, cz, half) {
     put(g, cyl(0.12, 0.12, 6, 5), toy(0x7a5230), -4, 3, 3.4); put(g, rbox(2.4, 1.3, 0.12, 0.1), toy(COLORS[k % COLORS.length]), -2.75, 5.3, 3.4);
     return g;
   }
+  if (tk.coast) { world.userData.props = 0; return; }
   var mk = [blocks, pencil, balloons].concat(n === 0 ? [mushroom, flower] : n === 1 ? [cactus, parasol] : [snowman, igloo]);
   for (i = 0; i < 40; i++) {
     var ps = 8 + i * 15, sd = i % 2 ? 1 : -1; c = at(ps, sd * (WALL + 11));
@@ -672,7 +731,8 @@ function loadTrack(n) {
     leaves.setMatrixAt(i, m);
     m.makeScale(4.2 * s[2], 1, 4.2 * s[2]).multiply(flat).setPosition(s[0] + 1.5, 0, s[1] + 1.5); shades.setMatrixAt(i, m);
   });
-  world.add(trunks, leaves, shades);
+  if (tk.coast) buildCoast(world);
+  else world.add(trunks, leaves, shades);
   buildScenery(n, tk, world, (minX + maxX) / 2, (minZ + maxZ) / 2, Math.max(maxX - minX, maxZ - minZ) / 2);
 
   // 장애물: 도로 가장자리 쪽에 놓여 코스를 좁힘 (초원 건초 더미, 협곡 바위, 눈꽃 마을 눈사람)
@@ -748,9 +808,9 @@ function box(w, h, d, color, x, y, z) {
   var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: color }));
   b.position.set(x, y, z); return b;
 }
-var COLORS = [0xe8452c, 0xff9f1c, 0xffd23f, 0x35c46a, 0x2f8bff, 0x8a63ff, 0xff6fb1, 0x30c5c0];
+var COLORS = [0xdf1028, 0xff9f1c, 0xffd23f, 0x35c46a, 0x2f8bff, 0x8a63ff, 0xff6fb1, 0x30c5c0];
 var TEAM = [{ name: '빨강', color: 0xe8452c, css: '#e8452c' }, { name: '파랑', color: 0x2f8bff, css: '#2f8bff' }];
-var CHARS = ['🪖', '🐻', '🐰', '🐱', '🤖'];   // 헬멧, 곰, 토끼, 고양이, 로봇 (모두 기본 도형으로 만든 우리 게임 캐릭터)
+var CHARS = ['🦊', '🐻', '🐰', '🐱', '🤖'];   // 헬멧, 곰, 토끼, 고양이, 로봇 (모두 기본 도형으로 만든 우리 게임 캐릭터)
 // 둥근 장난감 느낌의 부품을 만드는 도우미 (같은 모양과 재질은 한 번만 만들어 모든 카트가 같이 씀)
 var GEO = {}, MAT = {};
 function geo(key, make) { return GEO[key] || (GEO[key] = make()); }
@@ -777,9 +837,20 @@ function makeHead(ch, color) {
     put(g, rbox(1.1, 0.9, 1.0, 0.24), toy(skin, true), 0, 0, 0); put(g, rbox(0.82, 0.44, 0.1, 0.08), black, 0, 0.05, 0.49);
     [-1, 1].forEach(function (s) { put(g, ball(0.09), glow(0x5ff2ff), s * 0.2, 0.08, 0.52); put(g, ball(0.16), toy(0xff5a4d, true), s * 0.57, 0, 0); });
     put(g, cyl(0.04, 0.04, 0.4, 6), toy(0x555b66), 0, 0.62, 0); put(g, ball(0.11), toy(0xff3b30, true), 0, 0.86, 0);
-  } else if (ch === 0) {   // 헬멧 선수: 흰 헬멧에 카트 색 줄, 검은 바이저
-    put(g, ball(R), toy(0xffffff, true), 0, 0, 0); put(g, ball(0.5), black, 0, 0.04, 0.22, 1.05, 0.5, 1.1);
-    put(g, geo('hst', function () { return new THREE.TorusGeometry(R, 0.07, 6, 24).rotateY(Math.PI / 2); }), toy(color, true), 0, 0, 0);
+  } else if (ch === 0) {
+    var fur = toy(0xfffaf6), shell = toy(color,true);
+    put(g,ball(R),shell,0,0,0);
+    put(g,ball(R),fur,0,-.13,.24,.93,.78,.82);
+    put(g,ball(.09),black,0,-.19,.77,1,.7,.6);
+    put(g,ball(R),fur,0,0,0,.22,1.02,1.02);
+    [-1,1].forEach(function(s){
+      put(g,cone(.25,.63,9),fur,s*.44,.56,0).rotation.z=-s*.37;
+      put(g,cone(.15,.43,8),toy(0xff9b94),s*.44,.56,.09).rotation.z=-s*.37;
+      put(g,ball(.1),black,s*.23,-.08,.68,.8,1.2,.6);
+      put(g,ball(.03),fur,s*.22,-.04,.735);
+      put(g,ball(.29),black,s*.26,.25,.52,1,.71,.5);
+      put(g,ball(.25),toy(0x168eff,true),s*.26,.26,.56,1,.68,.5);
+    });
   } else {   // 곰, 토끼, 고양이
     put(g, ball(R), toy(skin), 0, 0, 0);
     [-1, 1].forEach(function (s) {
@@ -817,6 +888,16 @@ function makeKartMesh(color, ch) {
   put(g, rbox(0.3, 0.1, 0.6, 0.05), toy(0xffd23f), 0.22, 1.74, -0.9).rotation.x = 0.35;
   var head = makeHead(ch, color); head.position.set(0, 2.25, -0.4); g.add(head);
   // 바퀴: 도넛 모양 타이어 + 오각 휠 (돌아가는 것이 보이도록). 앞바퀴는 좌우로 꺾임
+  // Racing stripes, spoiler endplates and LED strips
+  put(g,ball(1),white,0,.66,1.45,.21,.37,.96);
+  put(g,rbox(2.42,.09,.68,.04),dark,0,1.67,-1.55);
+  [-1,1].forEach(function(s){
+    put(g,rbox(.12,.42,.84,.05),C,s*1.17,1.78,-1.55).rotation.x=.18;
+    put(g,rbox(.77,.065,.05,.02),glow(0x61faff),s*.73,1.77,-1.87);
+    put(g,rbox(.64,.09,.12,.04),glow(0xbfffff),s*.73,.62,2.13);
+  });
+  var badge = MAT.badge || (MAT.badge = new THREE.MeshBasicMaterial({map:textTex('07','#fcfcff','#101e39')}));
+  if (ch === 0) put(g,geo('badge',()=>new THREE.PlaneGeometry(.64,.32)),badge,0,1.72,-1.91).rotation.y=Math.PI;
   var wheels = [], tyre = geo('ty', function () { return new THREE.TorusGeometry(0.34, 0.22, 10, 18).rotateY(Math.PI / 2); }), hub = geo('hub', function () { return new THREE.CylinderGeometry(0.3, 0.3, 0.4, 5).rotateZ(Math.PI / 2); });
   [[-1.12, 1.05], [1.12, 1.05], [-1.12, -1.05], [1.12, -1.05]].forEach(function (p) {
     var piv = new THREE.Group(), w = new THREE.Group(); put(w, tyre, toy(0x1b1b1f), 0, 0, 0); put(w, hub, toy(0xffd23f, true), 0, 0, 0);
@@ -1188,7 +1269,7 @@ function draw(dt) {
   var fov = f.boostT > 0 ? 84 : 70; if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, 6 * dt); camera.updateProjectionMatrix(); }
   dome.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(SUN_DIR, 600);
   if (G.cam) { camera.position.fromArray(G.cam.p); camera.lookAt(G.cam.t[0], G.cam.t[1], G.cam.t[2]); }   // 화면 캡처용 카메라
-  renderer.render(scene, camera);
+  if (state !== 'menu' || adminMode) renderer.render(scene, camera);
 
   if (!adminMode) {
   var rank = standings().indexOf(player) + 1;
@@ -1447,6 +1528,22 @@ $('solo').addEventListener('click', soloFromMenu);
 $('qSel').value = LS.getItem('kartQ') === '0' ? '0' : '1'; setQuality($('qSel').value === '1');
 $('qSel').addEventListener('change', function () { LS.setItem('kartQ', $('qSel').value); setQuality($('qSel').value === '1'); });
 [{ name: '랜덤' }].concat(TRACKS).forEach(function (t, i) { var o = document.createElement('option'); o.value = i - 1; o.textContent = t.name; $('trackSel').appendChild(o); });
+$('trackSel').value = '3';
+function courseTitle() {
+  $('course').textContent = '⚑  ' + $('trackSel').selectedOptions[0].textContent + '  ›';
+}
+courseTitle();
+$('trackSel').onchange = courseTitle;
+function menuTab(id) {
+  $('home').classList.toggle('hidden', !!id);
+  $('course').classList.toggle('hidden', !!id);
+  $('sheet').classList.toggle('hidden', !id);
+  document.querySelectorAll('#sheet section').forEach(el => el.hidden = el.id !== id);
+  $('menu').scrollTop = 0;
+}
+document.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => menuTab(el.dataset.tab));
+document.querySelector('.back').onclick = () => menuTab();
+if (!server) document.querySelector('[data-tab="online"]').classList.add('hidden');
 $('toAdmin').addEventListener('click', function () { startAdmin(); $('pw').focus(); });
 if (!server) { $('toAdmin').classList.add('hidden'); $('go').classList.add('hidden'); }
 $('practice').addEventListener('click', function () { $('lobby').classList.add('hidden'); startSolo(); });

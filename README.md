@@ -1,4 +1,4 @@
-# 번개 카트 그랑프리 - Render에 올리는 방법
+# APEX KART - Render에 올리는 방법
 
 이 폴더(`render`)의 파일만 있으면 됩니다. 구글 앱스 스크립트 버전과 같은 게임이고, 대기실, 관리자 페이지, 동시 출발, 팀전, 기록판이 모두 그대로 동작합니다.
 
@@ -7,6 +7,7 @@
 | `server.js` | Render에서 도는 서버 |
 | `Code.gs` | 게임 규칙 (서버가 이 파일을 읽어서 씁니다. 지우면 안 됩니다) |
 | `Index.html` | 게임 화면 |
+| `apex.webp` | 시작 화면 배경 (Node 서버와 함께 배포) |
 | `package.json`, `render.yaml` | Render 설정 |
 
 ## 1. GitHub에 올리기
