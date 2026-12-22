@@ -56,12 +56,14 @@ const SHIM = `<script>
 })();
 </script>`;
 const art = fs.readFileSync(here('apex.webp'));
+const coast = fs.readFileSync(here('coast.webp'));
 const page = fs.readFileSync(here('Index.html'), 'utf8').replace('<head>', '<head>\n' + SHIM);
 
 http.createServer((req, res) => {
   const send = (code, type, body) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); };
   const url = req.url.split('?')[0];
   if (req.method === 'GET' && url === '/apex.webp') return send(200, 'image/webp', art);
+  if (req.method === 'GET' && url === '/coast.webp') return send(200, 'image/webp', coast);
   if (req.method === 'GET' && url === '/') return send(200, 'text/html; charset=utf-8', page);
   if (req.method === 'GET' && url === '/healthz') return send(200, 'text/plain', 'ok');
   const fn = url.startsWith('/api/') ? url.slice(5) : '';

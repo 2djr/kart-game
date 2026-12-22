@@ -8,6 +8,7 @@
 | `Code.gs` | 게임 규칙 (서버가 이 파일을 읽어서 씁니다. 지우면 안 됩니다) |
 | `Index.html` | 게임 화면 |
 | `apex.webp` | 시작 화면 배경 (Node 서버와 함께 배포) |
+| `coast.webp` | 부산 해안도로 파노라마 |
 | `package.json`, `render.yaml` | Render 설정 |
 
 ## 1. GitHub에 올리기
