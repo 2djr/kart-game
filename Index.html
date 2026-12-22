@@ -1007,17 +1007,32 @@ const drivers = ['흰여우','불곰','토끼','치즈냥','로봇'];
 function shell(rows) {
   return geo('shell'+JSON.stringify(rows),()=>{
     const vertices=[],indices=[];
-    rows.forEach(([z,w,lo,hi],j)=>{
-      const h=hi-lo;
-      const ring=[[-.83,0],[.83,0],[1,.25],[.95,.69],[.68,1],[-.68,1],[-.95,.69],[-1,.25]];
-      for(const [x,y] of ring) vertices.push(w*x,lo+h*y,z);
-      if(j) for(let i=0;i<8;i++){
-        const a=(j-1)*8+i,b=(j-1)*8+(i+1)%8;
-        indices.push(a,b,b+8,a,b+8,a+8);
+    // Cut the corners of each section, then ease the changes along the spine.
+    const profile=[[-.83,0],[.83,0],[1,.25],[.95,.69],[.68,1],[-.68,1],[-.95,.69],[-1,.25]];
+    const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+    const ring=profile.flatMap((p,i)=>[blend(p,profile[(i+7)%8],.23),blend(p,profile[(i+1)%8],.23)]);
+    const sides=ring.length, sections=[rows[0]];
+    for(let j=1;j<rows.length-1;j++){
+      sections.push(blend(rows[j],rows[j-1],.16),blend(rows[j],rows[j+1],.16));
+    }
+    sections.push(rows[rows.length-1]);
+    sections.forEach(([z,w,lo,hi],j)=>{
+      for(const [x,y] of ring) vertices.push(w*x,lo+(hi-lo)*y,z);
+      if(j) for(let i=0;i<sides;i++){
+        const a=(j-1)*sides+i,b=(j-1)*sides+(i+1)%sides;
+        indices.push(a,b,b+sides,a,b+sides,a+sides);
       }
     });
-    const end=(rows.length-1)*8;
-    for(let i=1;i<7;i++) indices.push(0,i+1,i,end,end+i,end+i+1);
+    // Centre fans avoid pulling all the cap normals towards a single corner.
+    for(const j of [0,sections.length-1]){
+      const [z,,lo,hi]=sections[j],center=vertices.length/3;
+      vertices.push(0,(lo+hi)/2,z+(j ? .025:-.025));
+      for(let i=0;i<sides;i++){
+        const a=j*sides+i,b=j*sides+(i+1)%sides;
+        if(j) indices.push(center,a,b);
+        else indices.push(center,b,a);
+      }
+    }
     const shape=new THREE.BufferGeometry();
     shape.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
     shape.setIndex(indices); shape.computeVertexNormals();
@@ -1025,7 +1040,10 @@ function shell(rows) {
   });
 }
 function oval(parent,material,x,y,z,w,h,d,tilt=0){
-  const sphere=geo('oval',()=>new THREE.SphereGeometry(1,12,8));
+  // Reserve extra segments for visible silhouettes, not tiny facial details.
+  const size=Math.max(w,h,d);
+  const segments=size>.43 ? 20 : size>.26 ? 14 : size>.16 ? 10 : 8;
+  const sphere=geo('oval'+segments,()=>new THREE.SphereGeometry(1,segments,segments/2+1));
   return put(parent,sphere,material,x,y,z,w,h,d).rotateZ(tilt);
 }
 function trim(parent,material,x,y,z,w,h,d,tilt=0){
@@ -1037,9 +1055,9 @@ function makeHead(ch,color){
   const lining=toy([0xff9c99,0xffc888,0xff98bd,0xff9e91,0x29436c][ch]);
   const light=glow(0x62f4ff), metal=toy(0xabc3de,true);
   if(ch===4){
-    put(g,rbox(1.34,1.08,1.08,.32),metal,0,.02,0);
-    put(g,rbox(1.23,.75,.4,.25),ink,0,.04,.42);
-    put(g,rbox(1.08,.63,.22,.16),toy(0x132b51,true),0,.05,.53);
+    put(g,rbox(1.34,1.08,1.08,.45),metal,0,.02,0);
+    put(g,rbox(1.23,.75,.4,.32),ink,0,.04,.42);
+    put(g,rbox(1.08,.63,.22,.19),toy(0x132b51,true),0,.05,.53);
     put(g,rbox(1.09,.65,.16,.14),ink,0,0,-.51);
     for(let i=-2;i<=2;i++) trim(g,i===0?white:light,i*.155,.03,-.598,.085,.24-.05*Math.abs(i),.025);
     for(const s of [-1,1]){
@@ -1052,8 +1070,8 @@ function makeHead(ch,color){
   } else {
     const bear=ch===1, rabbit=ch===2, cat=ch===3, fox=ch===0;
     // Coloured helmet, raised centre stripe and padded rear band.
-    put(g,ball(1),paint,0,.04,-.05,.706,.67,.64);
-    put(g,ball(1),white,0,.04,-.05,.185,.684,.656);
+    oval(g,paint,0,.04,-.05,.706,.67,.64);
+    oval(g,white,0,.04,-.05,.185,.684,.656);
     oval(g,ink,0,.035,-.095,.723,.15,.643);
     oval(g,paint,0,.045,-.105,.729,.072,.65);
     trim(g,ink,0,.018,-.743,.42,.151,.06);
@@ -1064,7 +1082,19 @@ function makeHead(ch,color){
       if(fox) trim(g,white,s*.27,.308,-.571,.061,.303,.046,s*.36).rotation.x=.45;
     }
     for(let i=-1;i<=1;i++) trim(g,light,.103*i,.02,-.78,.056,.072,.01,-.32);
-    put(g,ball(1),fur,0,-.09,.237,.648,.556,.535);
+    // Shape the cheeks and jaw as one continuous surface.
+    const face=geo('face',()=>{
+      const shape=new THREE.SphereGeometry(1,26,18);
+      const pos=shape.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+        const cheek=Math.exp(-8*(y+.25)**2);
+        pos.setXYZ(i,x*(1+.075*cheek),y,z*(1+.16*cheek*x*x));
+      }
+      shape.computeVertexNormals();
+      return shape;
+    });
+    put(g,face,fur,0,-.09,.237,.648,.556,.535);
     for(const s of [-1,1]){
       if(bear){
         oval(g,fur,s*.49,.536,0,.295,.294,.17);
@@ -1076,16 +1106,17 @@ function makeHead(ch,color){
         oval(g,paint,s*.235,.508,-.07,.23,.1,.17,tilt);
       } else {
         const height=cat ? .54:.785;
-        const ear=geo('ear'+ch,()=>new THREE.CylinderGeometry(.022,.31,height,12));
+        const ear=geo('ear'+ch,()=>new THREE.LatheGeometry(
+          [[0,-.5],[.26,-.48],[.305,-.34],[.265,-.11],[.167,.2],[.071,.452],[.038,.49],[0,.5]]
+            .map(([r,y])=>new THREE.Vector2(r,y*height)),12));
         put(g,ear,fur,s*.49,.66,-.026,1,1,.76).rotation.z=-s*.39;
-        put(g,ear,lining,s*.5,.665,.084,.61,.68,.48).rotation.z=-s*.39;
+        put(g,ear,lining,s*.495,.636,.088,.61,.65,.48).rotation.z=-s*.39;
       }
       // Cheek patches, muzzle, iris and catchlight.
-      oval(g,fur,s*.391,-.201,.434,.243,.205,.211);
       oval(g,bear?lining:white,s*.096,-.232,.707,.175,.132,.095);
       oval(g,ink,s*.244,-.059,.728,.098,bear ? .108:.144,.055,-s*(fox ? .23:.07));
       oval(g,glow(0xffffff),s*.242-.023,-.017,.778,.031,.035,.014);
-      oval(g,cat?toy(0xb74c19):lining,s*.438,-.196,.643,.087,.033,.026,s*.16);
+      oval(g,cat?toy(0xb74c19):lining,s*.433,-.196,.662,.09,.032,.022,s*.16).rotation.y=s*.69;
       if(fox || cat) oval(g,ink,s*.255,.075,.72,.147,.032,.03,s*.36);
       if(cat) for(const k of [-1,1]) trim(g,ink,s*.535,-.255+k*.044,.593,.214,.014,.019,s*k*.21);
       if(fox || bear){
@@ -1098,6 +1129,12 @@ function makeHead(ch,color){
     if(rabbit) put(g,rbox(.11,.117,.06,.025),white,0,-.364,.758);
     oval(g,rabbit?lining:ink,0,-.171,.803,bear ? .123:.082,.061,.052);
     trim(g,ink,0,-.247,.804,.016,.066,.014);
+    for(const s of [-1,1]){
+      const smile=geo('smile'+s,()=>new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0,-.264,.797),new THREE.Vector3(.067*s,-.329,.812),
+        new THREE.Vector3(.129*s,-.271,.795)),6,.009,4,false));
+      put(g,smile,ink,0,0,0);
+    }
   }
   for(const s of [-1,1]){
     for(const [x,r,m] of [[.65,.255,ink],[.717,.2,paint],[.789,.12,metal],[.814,.073,light]]){
@@ -1136,9 +1173,9 @@ function makeKartMesh(color,ch,model=0) {
   const twin=model===1 || model===4 || model===7;
   const band=body.slice(2).map(([z,w,lo,hi])=>[z,w*(twin ? .077:.27),hi-.04,hi+.017]);
   for(const x of twin?[-.154,.154]:[0]) put(g,shell(band),stripe,x,0,0);
-  put(g,shell([[.38,.59,1,1.36],[.66,.53,1,1.34],[1,.42,.94,1.17]]),toy(0x142842,true),0,0,0);
-  put(g,rbox(1.19,1.17,.38,.18),carbon,0,1.29,-.885);
-  put(g,rbox(1.57,.69,.58,.15),dark,0,.931,-1.42);
+  put(g,shell([[.38,.59,.97,1.38],[.66,.56,.97,1.39],[.87,.51,.95,1.306],[.94,.48,.97,1.25]]),toy(0x142842,true),0,0,0);
+  put(g,shell([[-.19,.53,-.55,.38],[0,.595,-.585,.585],[.19,.51,-.55,.51]]),carbon,0,1.29,-.885);
+  trim(g,dark,0,.931,-1.42,1.57,.69,.58);
   const badge=racePlate(number);
   put(g,geo('plate',()=>new THREE.PlaneGeometry(.52,.31)),badge,0,height,wingZ-.348).rotation.y=Math.PI;
   const slope=.41/(tip-1.44);
@@ -1157,21 +1194,21 @@ function makeKartMesh(color,ch,model=0) {
   for(const s of [-1,1]){
     oval(g,C,s*.424,1.356,-.011,.166,.174,.385,-s*.21);
     oval(g,white,s*.36,1.411,.265,.154,.162,.163);
-    trim(g,stripe,s*.448,1.363,.087,.286,.284,.082);
+    put(g,cyl(.176,.176,.088,14),stripe,s*.424,1.363,.095).rotation.x=Math.PI/2;
     put(g,pod,C,s*.927,0,0);
     trim(g,carbon,s*1.291,.565,-.042,.05,.237,.602);
     for(let i=-1;i<2;i++) trim(g,grey,s*1.317,.563,i*.152,.027,.18,.038).rotation.x=-.34;
     put(g,lamp,C,s*.814,0,0);
-    const tilt=s*(wide ? .05:.21);
-    trim(g,carbon,s*.841,.442,2.217,.739,.194,.12,tilt);
+    const tilt=s*(wide ? .05:.16);
+    put(g,shell([[-.094,.368,-.112,.113],[.04,.363,-.106,.097],[.066,.34,-.081,.074]]),carbon,s*.841,.442,2.209).rotation.z=tilt;
     if(wide){
       for(const x of [.69,.985]){
         put(g,cyl(.103,.103,.076,14),grey,s*x,.482,2.28).rotation.x=Math.PI/2;
         put(g,cyl(.076,.076,.083,14),led,s*x,.482,2.29).rotation.x=Math.PI/2;
       }
     } else {
-      trim(g,led,s*.841,.465,2.286,.605,.062,.025,tilt);
-      trim(g,led,s*1.106,.457,2.287,.042,.164,.026,-s*.38);
+      trim(g,led,s*.841,.456,2.302,.605,.062,.025,tilt);
+      trim(g,led,s*1.106,.457,2.302,.042,.164,.026,-s*.38);
     }
     if(model===1 || model===4){
       // Endurance wheel arches
@@ -1185,7 +1222,9 @@ function makeKartMesh(color,ch,model=0) {
     if(model===5 || model===3)
       trim(g,C,s*1.145,.659,1.975,.068,.57,.332,-s*.32).rotation.x=-.53;
     if(model===6) oval(g,stripe,s*.883,.689,1.885,.21,.137,.22);
-    trim(g,stripe,s*1.206,.383,2.046,.084,.334,.672,tilt);
+    const endplate=shell([[-.342,.038,-.097,.088],[-.183,.051,-.146,.195],[.25,.048,-.134,.077],[.347,.03,-.101,-.025]]);
+    put(g,endplate,C,s*1.215,.353,2.046).rotation.z=tilt;
+    trim(g,carbon,s*.948,.213,2.108,.703,.067,.653,tilt*.23);
     trim(g,dark,s*.615,1.35,wingZ,.11,height-.94,.256).rotation.x=-.24;
     put(g,tail,C,s*.748,0,0);
     trim(g,carbon,s*.78,.722,-1.943,.813,.236,.102,-s*.09);
@@ -1193,14 +1232,15 @@ function makeKartMesh(color,ch,model=0) {
       trim(g,glow(0xff284b),s*(.58+j*(wide ? .19:.36)),.721+j*.025,-2.002,wide ? .14:.311,.107,.022,s*.104);
     for(const [r,z,m] of [[.212,-1.884,grey],[.173,-1.925,carbon],[.118,-1.939,glow(0xff6432)]])
       put(g,cyl(r,r,.306,16),m,s*.42,1,z).rotation.x=Math.PI/2;
-    trim(g,C,s*span,height+.024,wingZ,.098,wide ? .36:.511,.798,-s*.166).rotation.x=-.25;
-    trim(g,stripe,s*span,height+.206,wingZ,.118,.069,.747,-s*.166).rotation.x=-.25;
+    const fin=shell([[-.395,.034,-.178,.121],[-.26,.054,-.224,.235],[.283,.049,-.144,.24],[.395,.026,-.083,.193]]);
+    put(g,fin,C,s*span,height+.024,wingZ,1,wide ? .79:1,1).rotation.set(-.25,0,-s*.166);
+    put(g,fin,stripe,s*span,height+.137,wingZ,1.06,.28,.97).rotation.set(-.25,0,-s*.166);
     trim(g,led,s*(span+.26)/2,height-.063,wingZ-.315,span-.32,.045,.036);
     trim(g,stripe,s*.693,height+.112,wingZ,.223,.024,.585);
     if(model===2 || model===5) trim(g,C,s*.91,height-.24,wingZ+.04,.748,.064,.4,s*.19);
     if(model===3 || model===7) trim(g,stripe,s*.928,1.067,-1.71,.521,.081,.492,s*.37);
   }
-  put(g,rbox(2*span,.209,.598,.068),C,0,height,wingZ);
+  put(g,shell([[-.299,span,-.089,.063],[-.115,span,-.111,.109],[.299,span,-.071,.064]]),C,0,height,wingZ);
   trim(g,carbon,0,height-.132,wingZ,2*span+.082,.084,.617);
   trim(g,carbon,0,.398,-1.814,1.772,.239,.403);
   for(let i=-3;i<=3;i++) trim(g,dark,i*.244,.313,-1.867,.065,.255,.527,-i*.086);
@@ -1217,8 +1257,12 @@ function makeKartMesh(color,ch,model=0) {
     else {
       w=new THREE.Group();
       put(w,tyre,toy(0x191c24),0,0,0);
-      put(w,cyl(.395,.395,.045,24),carbon,s*.307,0,0).rotation.z=Math.PI/2;
-      put(w,geo('rim',()=>new THREE.TorusGeometry(.37,.034,6,24)),grey,s*.334,0,0).rotation.y=Math.PI/2;
+
+      // Revolve only the visible part of the alloy lip.
+      const rim=geo('rim',()=>new THREE.LatheGeometry(
+        [[.4,.299],[.38,.36],[.348,.35],[.343,.299]].map(([r,y])=>new THREE.Vector2(r,y)),24
+      ).rotateZ(-Math.PI/2));
+      put(w,rim,grey,0,0,0).rotation.y=s===1?0:Math.PI;
       for(let i=0;i<spokes;i++){
         const angle=i*2*Math.PI/spokes;
         trim(w,grey,s*.352,.21*Math.cos(angle),.21*Math.sin(angle),.04,.303,.064).rotation.x=angle+.231;
@@ -1226,7 +1270,7 @@ function makeKartMesh(color,ch,model=0) {
       put(w,cyl(.126,.126,.08,12),C,s*.366,0,0).rotation.z=Math.PI/2;
       put(w,cyl(.057,.057,.09,6),grey,s*.375,0,0).rotation.z=Math.PI/2;
       for(const d of [-1,1])
-        put(w,geo('groove',()=>new THREE.TorusGeometry(.552,.012,4,24)),carbon,d*.117,0,0).rotation.y=Math.PI/2;
+        put(w,geo('groove',()=>new THREE.CylinderGeometry(.562,.562,.017,24,1,true).rotateX(Math.PI/2)),carbon,d*.117,0,0).rotation.y=Math.PI/2;
       batchParts(w,true);
       wheelSides.set(s,w);
     }
