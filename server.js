@@ -1,6 +1,6 @@
 // 번개 카트 그랑프리 - Render(Node) 서버
 // 구글 앱스 스크립트용 Code.gs를 그대로 읽어 실행합니다. 게임 규칙은 Code.gs 한 곳에만 있습니다.
-const http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm');
+const http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), crypto = require('crypto');
 const here = f => path.join(__dirname, f);
 
 // --- Code.gs가 쓰는 구글 서비스 흉내 (메모리 저장) ---
@@ -57,14 +57,27 @@ const SHIM = `<script>
 </script>`;
 const art = fs.readFileSync(here('apex.webp'));
 const coast = fs.readFileSync(here('coast.webp'));
-const page = fs.readFileSync(here('Index.html'), 'utf8').replace('<head>', '<head>\n' + SHIM);
+const page = zlib.gzipSync(fs.readFileSync(here('Index.html'), 'utf8').replace('<head>', '<head>\n' + SHIM), { level: 9 });   // 한 번만 압축해 둠
+// 전송량 절약: 바뀌지 않은 파일은 다시 보내지 않음(ETag, 304). 그림은 브라우저가 일주일 보관.
+const tag = b => '"' + crypto.createHash('sha1').update(b).digest('hex').slice(0, 16) + '"';
+const FILES = {
+  '/': { body: page, head: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-cache', ETag: tag(page) } },
+  '/apex.webp': { body: art, head: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=604800', ETag: tag(art) } },
+  '/coast.webp': { body: coast, head: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=604800', ETag: tag(coast) } },
+};
 
 http.createServer((req, res) => {
   const send = (code, type, body) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); };
   const url = req.url.split('?')[0];
-  if (req.method === 'GET' && url === '/apex.webp') return send(200, 'image/webp', art);
-  if (req.method === 'GET' && url === '/coast.webp') return send(200, 'image/webp', coast);
-  if (req.method === 'GET' && url === '/') return send(200, 'text/html; charset=utf-8', page);
+  const f = req.method === 'GET' && FILES[url];
+  if (f) {
+    if (req.headers['if-none-match'] === f.head.ETag) { res.writeHead(304, f.head); return res.end(); }
+    res.writeHead(200, f.head); return res.end(f.body);
+  }
+  // 큰 응답(학생이 많을 때의 위치 목록)은 압축해서 보냄
+  const json = o => { const b = JSON.stringify(o);
+    if (b.length < 600 || !/gzip/.test(req.headers['accept-encoding'] || '')) return send(200, 'application/json', b);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-store' }); res.end(zlib.gzipSync(b, { level: 1 })); };
   if (req.method === 'GET' && url === '/healthz') return send(200, 'text/plain', 'ok');
   const fn = url.startsWith('/api/') ? url.slice(5) : '';
   if (req.method !== 'POST' || !API.includes(fn)) return send(404, 'text/plain', 'not found');
@@ -76,7 +89,7 @@ http.createServer((req, res) => {
       const args = JSON.parse(body || '[]');
       if (!Array.isArray(args)) throw new Error('잘못된 요청입니다.');
       const r = ctx[fn](...args);
-      send(200, 'application/json', JSON.stringify({ ok: true, r: r === undefined ? null : r }));
+      json({ ok: true, r: r === undefined ? null : r });
     } catch (e) { send(200, 'application/json', JSON.stringify({ ok: false, e: String(e && e.message || e) })); }
   });
 }).listen(process.env.PORT || 3000, () => console.log('번개 카트 그랑프리 서버 시작'));

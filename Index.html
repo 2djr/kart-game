@@ -2041,6 +2041,7 @@ function onRoom(r) {
   }
 }
 function netTick() {
+  if (document.hidden) return;   // 화면을 안 보는 탭은 서버에 묻지 않음 (서버가 쉴 수 있게). 돌아오면 다시 접속됨
   if (busy) return; busy = true; var t0 = Date.now(), sent = out; out = { tr: [], gone: [], hits: [] };
   if (soloMode) sent = out;   // 혼자 연습 중의 젤리는 다른 학생에게 보내지 않음
   server.withSuccessHandler(function (r) {
@@ -2225,7 +2226,7 @@ function startAdmin() {
   $('aList').addEventListener('pointerdown', function (e) {
     var tr = e.target.closest('tr'); if (tr && remotes[tr.dataset.id]) { focus = remotes[tr.dataset.id]; camInit = false; renderAdminList(); }
   });
-  setInterval(function () { if (adminPw) adminTick(); }, 1000);
+  setInterval(function () { if (adminPw && !document.hidden) adminTick(); }, 1000);
 }
 function onAdminState(r) {
   room = r.room; clockOff = r.now - Date.now();
