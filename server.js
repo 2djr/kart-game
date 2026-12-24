@@ -41,7 +41,7 @@ const API = ['submitScore', 'getScores', 'poll', 'adminState', 'adminStart', 'ad
 // 게임을 GitHub Pages와 Neon으로 옮긴 뒤(neon-url.txt에 주소가 적힌 뒤)에는 Render로 온 사람을 새 주소로 보내기만 한다
 const PAGE = 'https://2djr.github.io/kart-game/';
 const MOVED = !!process.env.RENDER && !!fs.readFileSync(here('neon-url.txt'), 'utf8').trim();
-const SHIM = require('./shim')('');
+const SHIM = require('./shim')(''), open = require('./open');
 const art = fs.readFileSync(here('apex.webp'));
 const coast = fs.readFileSync(here('coast.webp'));
 const page = zlib.gzipSync(fs.readFileSync(here('Index.html'), 'utf8').replace('<head>', '<head>\n' + SHIM), { level: 9 });   // 한 번만 압축해 둠
@@ -76,6 +76,7 @@ http.createServer((req, res) => {
     try {
       const args = JSON.parse(body || '[]');
       if (!Array.isArray(args)) throw new Error('잘못된 요청입니다.');
+      if (!open.allowed(fn, new URLSearchParams(req.url.split('?')[1] || '').get('key'), ctx.ADMIN_PW, Date.now())) throw new Error(open.text);
       const r = ctx[fn](...args);
       json({ ok: true, r: r === undefined ? null : r });
     } catch (e) { send(200, 'application/json', JSON.stringify({ ok: false, e: String(e && e.message || e) })); }

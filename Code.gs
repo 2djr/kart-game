@@ -103,6 +103,7 @@ function practiceStart(id, code, team, track) {
   return room;
 }
 
+function r2_(v) { return Math.round(v * 100) / 100; }
 function num_(v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; }
 
 // 학생 화면이 1.5초마다 부릅니다: 내 위치를 올리고, 방 상태와 다른 학생들 위치를 받아 갑니다.
@@ -116,8 +117,9 @@ function poll(id, d) {
   var me = {
     id: id,
     name: String(d.name || '').replace(/^[=+\-@\s]+/, '').slice(0, 12) || '이름없음',
-    x: num_(d.x, -1000, 1000), z: num_(d.z, -1000, 1000), h: num_(d.h, -1e5, 1e5), v: num_(d.v, -50, 150),
-    lap: num_(d.lap, -1, 9), idx: num_(d.idx, 0, 600), fin: num_(d.fin, 0, 3600000),
+    // 위치 값은 소수 둘째 자리까지만 둡니다. 보내는 양이 줄고 화면에서는 차이가 없습니다.
+    x: r2_(num_(d.x, -1000, 1000)), z: r2_(num_(d.z, -1000, 1000)), h: r2_(num_(d.h, -1e5, 1e5)), v: r2_(num_(d.v, -50, 150)),
+    lap: num_(d.lap, -1, 9), idx: r2_(num_(d.idx, 0, 600)), fin: Math.round(num_(d.fin, 0, 3600000)),
     b: d.b ? 1 : 0, s: d.s ? 1 : 0, sp: d.sp ? 1 : 0,
     c: Math.round(num_(d.c, 0, 7)), ch: Math.round(num_(d.ch, 0, 4)),   // 고른 카트 색, 캐릭터
     ping: Math.round(num_(d.ping, 0, 60000)),   // 학생 화면이 잰 서버 왕복 시간(ms)
