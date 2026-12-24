@@ -38,23 +38,10 @@ else console.warn('ADMIN_PW 환경 변수가 없어 Code.gs의 기본 비밀번�
 // 브라우저에서 부를 수 있는 함수 (앱스 스크립트처럼 _로 끝나는 함수와 doGet은 숨김)
 const API = ['submitScore', 'getScores', 'poll', 'adminState', 'adminStart', 'adminLobby', 'adminSet', 'adminClear', 'practiceStart'];
 
-// --- Index.html에 google.script.run 흉내를 끼워 넣어 그대로 사용 ---
-const SHIM = `<script>
-(function () {
-  function mk(ok, fail) { return new Proxy({}, { get: function (_, n) {
-    if (n === 'withSuccessHandler') return function (f) { return mk(f, fail); };
-    if (n === 'withFailureHandler') return function (f) { return mk(ok, f); };
-    return function () {
-      fetch('/api/' + n, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([].slice.call(arguments)) })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { if (j.ok) { if (ok) ok(j.r); } else if (fail) fail(new Error(j.e)); }, function (e) { if (fail) fail(e); });
-    };
-  } }); }
-  window.google = { script: { run: mk(), url: { getLocation: function (cb) {
-    var q = {}; new URLSearchParams(location.search).forEach(function (v, k) { q[k] = v; }); cb({ parameter: q });
-  } } } };
-})();
-</script>`;
+// 게임을 GitHub Pages와 Neon으로 옮긴 뒤(neon-url.txt에 주소가 적힌 뒤)에는 Render로 온 사람을 새 주소로 보내기만 한다
+const PAGE = 'https://2djr.github.io/kart-game/';
+const MOVED = !!process.env.RENDER && !!fs.readFileSync(here('neon-url.txt'), 'utf8').trim();
+const SHIM = require('./shim')('');
 const art = fs.readFileSync(here('apex.webp'));
 const coast = fs.readFileSync(here('coast.webp'));
 const page = zlib.gzipSync(fs.readFileSync(here('Index.html'), 'utf8').replace('<head>', '<head>\n' + SHIM), { level: 9 });   // 한 번만 압축해 둠
@@ -69,6 +56,7 @@ const FILES = {
 http.createServer((req, res) => {
   const send = (code, type, body) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); };
   const url = req.url.split('?')[0];
+  if (MOVED && req.method === 'GET' && url === '/') { res.writeHead(302, { Location: PAGE + req.url.slice(1) }); return res.end(); }
   const f = req.method === 'GET' && FILES[url];
   if (f) {
     if (req.headers['if-none-match'] === f.head.ETag) { res.writeHead(304, f.head); return res.end(); }

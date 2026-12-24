@@ -1,4 +1,16 @@
-# APEX KART - Render에 올리는 방법
+# APEX KART
+
+## GitHub Pages + Neon으로 옮기기 (Render 전송량 한도 때문에)
+
+화면과 그림은 GitHub Pages(https://2djr.github.io/kart-game/)가, 게임 서버는 Neon Functions가 맡습니다. 방 상태와 기록은 Neon의 Postgres에 둡니다.
+
+1. GitHub 저장소 **Settings > Pages** 에서 Source를 **GitHub Actions** 로 바꿉니다. 그 뒤 main에 올릴 때마다 `.github/workflows/pages.yml`이 `build-site.js`로 화면을 올립니다. 여기까지만 해도 혼자 연습은 됩니다.
+2. Neon에 이 게임용 프로젝트를 새로 만들고(무료 한도는 프로젝트마다 따로입니다. 지역은 Singapore), `neon-boot.mjs`를 함수로 한 번 올립니다. 예: `neon functions deploy kart --src neon-boot.mjs --env ADMIN_PW=선생님암호`. `DATABASE_URL`은 Neon이 넣어 줍니다. 표는 서버가 알아서 만듭니다.
+3. 함수 주소(`https://...neon.tech`)를 `neon-url.txt`에 한 줄로 적어 main에 올립니다. 그러면 Pages 화면이 그 서버에 연결되고, Render 주소로 온 사람은 새 주소로 넘어갑니다.
+
+그 뒤로는 main에 올리기만 하면 됩니다. `neon-boot.mjs`가 Pages의 `server.json`(`neon.js`와 `Code.gs`를 묶은 것)을 내려받아 돌리고, 새 버전은 1분쯤 뒤 반영됩니다.
+
+## Render에 올리는 방법
 
 이 폴더(`render`)의 파일만 있으면 됩니다. 구글 앱스 스크립트 버전과 같은 게임이고, 대기실, 관리자 페이지, 동시 출발, 팀전, 기록판이 모두 그대로 동작합니다.
 

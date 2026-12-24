@@ -1,0 +1,20 @@
+# main에 올리면 게임 화면을 GitHub Pages에 올린다. 게임 서버(Neon)는 여기서 만든 server.json을 내려받아 돈다(neon-boot.mjs)
+name: pages
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci && node build-site.js
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: _site }
+      - uses: actions/deploy-pages@v4
+        id: d
