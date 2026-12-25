@@ -206,7 +206,7 @@
   <section id="online"><h1>멀티플레이</h1>
   <input id="name" maxlength="12" placeholder="이름을 쓰세요">
   <br><button id="go">입장!</button>
-  <br><button id="toAdmin" style="font-size:15px;background:#395477">선생님 모드</button>
+  <br><button id="toWatch" style="font-size:15px;background:#395477">관전하기</button> <button id="toAdmin" style="font-size:15px;background:#395477">선생님 모드</button>
   </section>
  </div>
 </div>
@@ -244,12 +244,12 @@
 </div></div>
 
 <div id="admin" class="hidden">
-  <h3>⚡ 관리자</h3>
+  <h3 id="aTitle">⚡ 관리자</h3>
   <div id="aLogin"><input id="pw" type="password" placeholder="관리자 비밀번호"> <button id="pwOk">확인</button><div id="pwErr"></div></div>
   <div id="aMain" class="hidden">
     <div id="aState"></div>
-    <div>트랙 <select id="aTrack"></select> <label><input type="checkbox" id="aTeam" style="width:auto"> 팀전</label></div>
-    <button id="aStart">경기 시작</button><button id="aLobby" class="sub">대기실로</button><button id="aClear" class="sub">접속 초기화</button>
+    <div id="aCtl"><div>트랙 <select id="aTrack"></select> <label><input type="checkbox" id="aTeam" style="width:auto"> 팀전</label></div>
+    <button id="aStart">경기 시작</button><button id="aLobby" class="sub">대기실로</button><button id="aClear" class="sub">접속 초기화</button></div>
     <div>학생 이름을 누르면 그 학생을 따라가며 봅니다.</div>
     <table id="aList"></table>
   </div>
@@ -2197,13 +2197,15 @@ document.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => menuTab
 document.querySelector('.back').onclick = () => menuTab();
 if (!server) document.querySelector('[data-tab="online"]').classList.add('hidden');
 $('toAdmin').addEventListener('click', function () { startAdmin(); $('pw').focus(); });
-if (!server) { $('toAdmin').classList.add('hidden'); $('go').classList.add('hidden'); }
+$('toWatch').addEventListener('click', function () { startAdmin(true); });
+if (!server) { $('toAdmin').classList.add('hidden'); $('toWatch').classList.add('hidden'); $('go').classList.add('hidden'); }
 $('practice').addEventListener('click', function () { $('lobby').classList.add('hidden');
   const tv=+$('prTrack').value; loadTrack(tv<0?Math.floor(Math.random()*TRACKS.length):tv); startSolo(); });
 
 // ---------- 관리자 화면 (시작 버튼 + 관전) ----------
 var adminPw = '', lastSetAt = 0;
-function startAdmin() {
+function startAdmin(watch) {   // watch: 비밀번호 없이 보기만 하는 관전 화면 (1등을 따라가고, 이름을 누르면 그 학생을 봄)
+  watchMode = !!watch; if (watch) { $('aTitle').textContent = '👀 관전'; $('aCtl').classList.add('hidden'); $('aLogin').classList.add('hidden'); }
   adminMode = true; document.body.classList.add('admin'); document.body.classList.remove('touch');
   $('menu').classList.add('hidden'); $('admin').classList.remove('hidden'); $('msg').textContent = '';
   scene.remove(player.mesh); karts = []; focus = null;
@@ -2216,7 +2218,7 @@ function startAdmin() {
     if (busy) return; busy = true;
     server.withSuccessHandler(function (r) {
       busy = false; $('aLogin').classList.add('hidden'); $('aMain').classList.remove('hidden'); onAdminState(r);
-    }).withFailureHandler(function (e) { busy = false; fail(e); }).adminState(adminPw);
+    }).withFailureHandler(function (e) { busy = false; fail(e); })[watch ? 'watchState' : 'adminState'](adminPw);
   }
   $('pwOk').addEventListener('click', function () { adminPw = $('pw').value; $('pwErr').textContent = ''; adminTick(); });
   $('pw').addEventListener('keydown', function (e) { if (e.code === 'Enter') $('pwOk').click(); });
@@ -2224,17 +2226,19 @@ function startAdmin() {
   $('aLobby').addEventListener('click', function () { call('adminLobby'); });
   $('aClear').addEventListener('click', function () { call('adminClear'); });
   $('aList').addEventListener('pointerdown', function (e) {
-    var tr = e.target.closest('tr'); if (tr && remotes[tr.dataset.id]) { focus = remotes[tr.dataset.id]; camInit = false; renderAdminList(); }
+    var tr = e.target.closest('tr'); if (tr && remotes[tr.dataset.id]) { focus = remotes[tr.dataset.id]; picked = true; camInit = false; renderAdminList(); }
   });
-  setInterval(function () { if (adminPw && !document.hidden) adminTick(); }, 1000);
+  setInterval(function () { if ((adminPw || watch) && !document.hidden) adminTick(); }, watch ? 1500 : 1000);
+  if (watch) adminTick();
 }
+var watchMode = false, picked = false;
 function onAdminState(r) {
   room = r.room; clockOff = r.now - Date.now();
   loadTrack(room.track);
   // 방금 바꾼 직후에는 서버의 옛 값이 늦게 도착해 선택을 되돌리지 않도록 잠시 기다립니다
   if (Date.now() - lastSetAt > 3000) { $('aTrack').value = room.rand ? -1 : room.track; $('aTeam').checked = room.team; }
   syncGhosts(r.players);
-  if (!focus && karts.length) { focus = standings()[0]; camInit = false; }
+  if (karts.length && (!focus || (watchMode && !picked))) { var f1 = standings()[0]; if (f1 !== focus) { focus = f1; camInit = false; } }
   renderAdminList();
 }
 function renderAdminList() {
@@ -2256,7 +2260,7 @@ loadTrack(0); resetRace(0); state = 'menu'; $('msg').textContent = '';
 window.__game = { G: G, get info() { return renderer.info.render; }, get sparks() { return spk.visible; }, tp: function (i, lat) { var q = at(i, lat); player.x = q.x; player.z = q.z; player.h = Math.atan2(T[i].x, T[i].z); player.idx = i; player.speed = 30; }, get pads() { return pads; }, get props() { return world.userData.props; }, get movers() { return movers; }, get clouds() { return clouds; }, skids: skids, get cuts() { return cuts; }, get karts() { return karts; }, out: function () { return out; }, player: player, get state() { return state; }, useItem: useItem, ITEMS: ITEMS, loadTrack: loadTrack, get trackNo() { return trackNo; }, get room() { return room; } };
 requestAnimationFrame(frame);
 // 주소 끝에 ?admin=1 을 붙이면 관리자 화면
-if (window.google && google.script && google.script.url) google.script.url.getLocation(function (l) { if (l.parameter.admin) startAdmin(); });
+if (window.google && google.script && google.script.url) google.script.url.getLocation(function (l) { if (l.parameter.admin) startAdmin(); else if (l.parameter.watch) startAdmin(true); });
 else if (/[?&]admin=/.test(location.search)) startAdmin();
 })();
 </script>

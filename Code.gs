@@ -171,6 +171,11 @@ function checkPw_(pw) { if (String(pw) !== ADMIN_PW) throw new Error('비밀번�
 // 관리자 화면이 1초마다 부릅니다: 방 상태와 접속 중인 학생 전원의 위치.
 function adminState(pw) {
   checkPw_(pw);
+  return watchState();
+}
+
+// 관전 화면이 부릅니다: 비밀번호 없이 보기만 합니다 (경기 시작 같은 조작은 못 함).
+function watchState() {
   var cache = CacheService.getScriptCache();
   var ids = JSON.parse(cache.get('ids') || '[]'), r = players_(ids);
   if (r.alive.length !== ids.length) cache.put('ids', JSON.stringify(r.alive), 21600);
