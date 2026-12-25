@@ -2,7 +2,7 @@
 // Neon은 서버를 여러 개 켜거나 껐다 켤 수 있어서 방 상태와 기록을 메모리가 아니라 Neon의 Postgres에 둔다.
 const vm = require('vm'), zlib = require('zlib'), { Pool } = require('pg'), open = require('./open');
 const PAGE = 'https://2djr.github.io/kart-game/';
-const API = ['submitScore', 'getScores', 'poll', 'adminState', 'watchState', 'adminStart', 'adminLobby', 'adminSet', 'adminClear', 'practiceStart'];
+const API = ['submitScore', 'getScores', 'poll', 'adminState', 'adminStart', 'adminLobby', 'adminSet', 'adminClear', 'practiceStart'];
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
 pool.on('error', () => {});
 let ready;
