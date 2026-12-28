@@ -1,7 +1,7 @@
 # 게임 화면을 GitHub Pages에 올린다. 게임 서버(Neon)는 여기서 만든 server.json을 내려받아 돈다(neon-boot.mjs)
-# 2026-12-28 서비스를 닫아서 자동 배포를 껐다. 다시 열 때는 Actions 화면에서 직접 돌리거나 아래에 push: { branches: [main] } 를 되살린다
 name: pages
 on:
+  push: { branches: [main] }
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
